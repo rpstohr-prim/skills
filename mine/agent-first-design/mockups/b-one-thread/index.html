@@ -1,0 +1,89 @@
+<meta charset="utf-8">
+<title>Studio 2.0 One Thread</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="b.css">
+
+<div class="mockbar">
+  <span class="tag">Mockup</span>
+  <strong>Studio 2.0 · B · One thread</strong>
+  <span class="grow"></span>
+  <label class="sr" for="jobs" style="position:absolute;left:-9999px">Walk a job</label>
+  <select id="jobs">
+    <option value="">Walk a job…</option>
+    <option value="j1">1 · Find news on X (keyword)</option>
+    <option value="j1s">1 · Find news on X (semantic)</option>
+    <option value="j1c">1 · Find news in my scope</option>
+    <option value="j2">2 · Understand it</option>
+    <option value="j3">3 · Brief</option>
+    <option value="j4">4 · Newsletter</option>
+    <option value="j5">5 · Video</option>
+    <option value="j5a">5 · Audio</option>
+    <option value="j6">6 · Deep research run</option>
+    <option value="j7">7 · Watch this</option>
+    <option value="low">Cost · not enough credits</option>
+  </select>
+  <span class="seg widthseg" role="group" aria-label="Width"><button data-width="desktop" aria-pressed="true">Desktop</button><button data-width="phone" aria-pressed="false">Phone 375</button></span>
+  <span class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="system" aria-pressed="true">Auto</button></span>
+  <button class="btn small ghost" id="reset">Reset</button>
+</div>
+
+<div class="stage" id="stage">
+  <div class="app" id="app">
+    <header class="ahead">
+      <button class="iconbtn menubtn" id="menubtn" aria-label="Library">☰</button>
+      <button class="iconbtn back" id="back" aria-label="Back">←</button>
+      <span class="logo"><i></i><span>FTS Studio</span></span>
+      <button class="status" id="statusBtn" data-status title="Status line: tap for the run record"><span class="dot"></span><span class="txt">Quiet · 3 watches checked at 07:00 · 2 had news</span></button>
+      <span class="grow show-phone" style="flex:1"></span>
+      <button class="pill"><span id="bal">2,400 cr</span></button>
+      <button class="iconbtn" id="bell" aria-label="Waiting on you">🔔<span class="badge">1</span></button>
+      <button class="iconbtn openpane" id="openpane" aria-label="Open work pane">▧</button>
+    </header>
+    <div class="bmain" id="bmain">
+      <nav class="rail" id="rail" aria-label="Library">
+        <button data-go="thread" aria-current="page"><span class="g">◉</span><span class="t">Thread</span></button>
+        <div class="lbl">Library</div>
+        <button data-go="watches"><span class="g">◎</span><span class="t">Watches</span><span class="cnt" id="watchCnt"></span></button>
+        <button data-go="notebooks"><span class="g">▤</span><span class="t">Notebooks</span></button>
+        <button data-go="outputs"><span class="g">⬚</span><span class="t">Outputs</span></button>
+        <button data-go="runs"><span class="g">↻</span><span class="t">Runs</span><span class="cnt" id="runsCnt"></span></button>
+        <div class="sep"></div>
+        <button data-go="connect"><span class="g">⌁</span><span class="t">Connect and extend</span></button>
+        <button data-go="house-notes"><span class="g">✎</span><span class="t">House notes</span></button>
+        <button data-go="usage"><span class="g">◔</span><span class="t">Usage</span></button>
+      </nav>
+      <div class="center">
+        <section id="threadView">
+          <div class="thread" id="thread" aria-live="polite"></div>
+          <div class="composer">
+            <div class="suggest">
+              <button class="chip ask" data-ask="What did the FCA say about AI agents this week?">What did the FCA say about AI agents this week?</button>
+              <button class="chip ask" data-ask="What changed on consumer duty this month in my UK Conduct watch?">…consumer duty in my UK Conduct watch?</button>
+              <button class="chip ask" data-ask="How has enforcement against crypto custodians evolved since 2024, and who's next?">Research: crypto custody enforcement since 2024</button>
+            </div>
+            <div class="row" style="gap:6px">
+              <button class="chip scope" id="scopeBtn"><span class="k">Answering from:</span><span id="scopeTxt">All FTS news · 7 days</span> ▾</button>
+            </div>
+            <div class="inbox">
+              <textarea id="q" rows="1" placeholder="Ask, or tell me to watch or make something…" aria-label="Ask Studio"></textarea>
+              <button class="iconbtn" id="mic" aria-label="Push to talk">🎤</button>
+              <button class="send" id="send" aria-label="Send">➤</button>
+            </div>
+          </div>
+        </section>
+        <section class="view" id="libView" hidden></section>
+      </div>
+      <aside class="pane" id="pane" aria-label="Work pane"></aside>
+    </div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+</div>
+<p class="foot">Mockup of Treatment B (SD-4, 25 Nov 2026). Items tagged FTS are real articles from six Studio reads on 25 Nov 2026; their summaries are paraphrased. Items tagged INVENTED, the Regional banks watch, credit figures, recipients and the agent's wording are invented. Nothing is sent anywhere.</p>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="b.js"></script>
