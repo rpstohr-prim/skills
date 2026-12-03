@@ -1,0 +1,62 @@
+<meta charset="utf-8">
+<title>Studio 2.0 Desks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="a.css">
+
+<div class="mockbar">
+  <span class="tag">Mockup</span>
+  <strong>Studio 2.0 · A · Desks</strong>
+  <span class="grow"></span>
+  <label for="jobs" style="position:absolute;left:-9999px">Walk a job</label>
+  <select id="jobs">
+    <option value="">Walk a job…</option>
+    <option value="j1">1 · Find news on X (keyword)</option>
+    <option value="j1s">1 · Find news on X (semantic)</option>
+    <option value="j1c">1 · Find news in my scope (a desk)</option>
+    <option value="j2">2 · Understand it</option>
+    <option value="j3">3 · Brief (desk morning note)</option>
+    <option value="j4">4 · Newsletter (this week on the desk)</option>
+    <option value="j5">5 · Video</option>
+    <option value="j5a">5 · Audio</option>
+    <option value="j6">6 · Deep research run</option>
+    <option value="j7">7 · Watch this (add to a desk)</option>
+    <option value="low">Cost · not enough credits</option>
+  </select>
+  <span class="seg widthseg" role="group" aria-label="Width"><button data-width="desktop" aria-pressed="true">Desktop</button><button data-width="phone" aria-pressed="false">Phone 375</button></span>
+  <span class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="system" aria-pressed="true">Auto</button></span>
+  <button class="btn small ghost" id="reset">Reset</button>
+</div>
+
+<div class="stage" id="stage">
+  <div class="app" id="app">
+    <header class="ahead">
+      <button class="iconbtn back" id="back" aria-label="Back">←</button>
+      <span class="logo"><i></i><span>FTS Studio</span></span>
+      <label class="askbar"><span class="k">Front desk</span><input id="frontAsk" placeholder="Ask anything, or start a desk…" aria-label="Ask the Front desk"></label>
+      <button class="status" id="statusBtn" data-status title="Status line: tap for the run record"><span class="dot"></span><span class="txt">3 desks checked at 07:00 · 2 had news</span></button>
+      <button class="pill"><span id="bal">2,400 cr</span></button>
+      <button class="iconbtn" id="bell" aria-label="Needs you">🔔<span class="badge" data-needcnt>2</span></button>
+      <button class="iconbtn openpane" id="openpane" aria-label="Open work pane">▧</button>
+    </header>
+    <div class="amain">
+      <nav class="rail" id="rail" aria-label="Desks"></nav>
+      <div class="main" id="main"></div>
+    </div>
+    <nav class="tabbar" aria-label="Sections">
+      <button data-tab="roster"><span class="g">▦</span>Desks</button>
+      <button data-tab="needs"><span class="g">!</span>Needs you<span class="badge" data-needcnt>2</span></button>
+      <button data-tab="front"><span class="g">◎</span>Front desk</button>
+      <button data-tab="outputs"><span class="g">⬚</span>Library</button>
+    </nav>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+</div>
+<p class="foot">Mockup of Treatment A (SD-4, 25 Nov 2026). Items tagged FTS are real articles from six Studio reads on 25 Nov 2026; their summaries are paraphrased. Items tagged INVENTED, the Regional banks desk, desk members, credit figures, recipients and the agent's wording are invented. Nothing is sent anywhere.</p>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="a.js"></script>
