@@ -69,11 +69,11 @@
 
   /* ---------------------------------------------------------------- widget catalogue (one contract) */
   const TYPES = {
-    chart: { title: "Chart", kind: "chartiq", tier: "lower", follows: ["symbol", "window", "article"], src: ["ChartIQ", "FMP 15m", "FTS"], agent: "chart", desc: "ChartIQ chart app (stand-in, lower tier): Studio sets symbol and window by tool call; markers and why: Phase 2" },
+    chart: { title: "Chart", kind: "chartiq", tier: "lower", follows: ["symbol", "window", "article"], src: ["ChartIQ", "FMP free", "FTS"], agent: "chart", desc: "ChartIQ chart app (stand-in, lower tier): Studio sets symbol and window by tool call; markers and why: Phase 2" },
     tv: { title: "TVEyes broadcast", kind: "app", follows: ["entity", "topic"], src: ["TVEyes · broadcast"], desc: "TV and radio mentions (partner): transcripts and clip stubs, not FTS" },
     news: { title: "News", follows: ["symbol", "entity", "scope", "window", "article"], src: ["FTS"], desc: "Live FTS news for the linked name or scope" },
-    entity: { title: "Entity", follows: ["symbol", "entity"], src: ["FTS", "FMP 15m"], desc: "Key players, tone, delayed quote" },
-    screener: { title: "Screener", follows: ["scope", "window"], src: ["FTS", "FMP 15m"], desc: "Natural language in, table out" },
+    entity: { title: "Entity", follows: ["symbol", "entity"], src: ["FTS", "FMP free"], desc: "Key players, tone, delayed quote" },
+    screener: { title: "Screener", follows: ["scope", "window"], src: ["FTS", "FMP free"], desc: "Natural language in, table out" },
     pi: { title: "PowerIntell", kind: "app", follows: ["topic"], src: ["open web"], agent: "pi", desc: "Open-web research, labelled not FTS" },
     rea: { title: "RegEventAnalyzer", kind: "app", follows: ["regulation", "jurisdiction", "entity"], src: ["app", "FTS"], agent: "reg", desc: "Regulatory event analysis: obligations, deadlines" },
     regcal: { title: "Regulatory calendar", follows: ["scope", "regulation", "jurisdiction"], src: ["FTS", "Reg add-on"], needs: "reg", desc: "Deadlines and publications in your scope (add-on)" },
@@ -90,11 +90,12 @@
   };
   const SRC = {
     "FTS": ["FinTech Studios news, entities and regulatory data", "Allowed", "Yes"],
-    "ChartIQ": ["Chart rendering by ChartIQ (S&P) as an MCP App on Studio's sandbox domain (a separate domain, a subdomain per app). Lower tier today: Studio sets its symbol and window by tool call and owns the symbol box; the chart does not report your own changes yet. Chart availability depends on the S&P licence covering Studio's sandbox domain. Each live chart holds a credit lease and counts against 8 live charts per user; charts on a desk that is not on a screen sleep", "Allowed · Studio sign-in", "Not applicable (it draws; data comes from the sources below)"],
-    "FMP 15m": ["Market data from FMP, delayed 15 minutes and end of day. Prices in this mockup are INVENTED", "Allowed · delayed tier", "The chart's bars: no, they are for drawing only. Studio's own delayed quotes: if the vendor licence permits (owner decision 7)"],
+    "ChartIQ": ["Chart rendering by ChartIQ (S&P) as an MCP App on Studio's sandbox domain (a separate domain, a subdomain per app). Lower tier today: Studio sets its symbol and window by tool call and owns the symbol box; the chart does not report your own changes yet. Chart availability depends on the S&P licence covering Studio's sandbox domain. Each chart costs 0.1 cr a minute while live on a screen and counts against 8 live charts per user; charts on a desk that is not on a screen sleep and stop their meter; untouched for 8 hours a chart pauses; at your daily chart cap every chart pauses", "Allowed · Studio sign-in", "Not applicable (it draws; data comes from the sources below)"],
+    "FMP free": ["Market data from FMP's free tier (today's data; delayed and real-time tiers wait for a provider). Prices in this mockup are INVENTED", "Allowed · free tier", "The chart's bars: no, they are for drawing only. Studio's own delayed quotes: if the vendor licence permits (owner decision 7)"],
     "open web": ["PowerIntell open-web results: not FTS sources, shown grey, never mixed into FTS answers", "Allowed by your org admin", "Yes, labelled as open web"],
     "Reg add-on": ["Regulatory taxonomy, jurisdictions and calendar (paid add-on)", "Allowed on this workspace", "Yes"],
     "app": ["An external app in a sandboxed frame; it declares what it follows and emits", "Allowed by your org admin", "Only what the app returns through the host"],
+    "Simulated live": ["Simulated live data for dev and demos: invented ticks, labelled on the chart, never market data. The agent never cites it and will not explain its moves", "Demo and dev workspaces only", "No"],
     "TVEyes · broadcast": ["TVEyes broadcast monitoring (partner): TV and radio transcripts and clip stubs, not FTS. Clip playback depends on TVEyes' licensing, so transcripts and stubs show by default. Mentions in this mockup are INVENTED", "Allowed on this workspace (partnership)", "TVEyes' answer per source, asked of its server and drawn by Studio"],
     "Client feed": ["Your firm's own feed, connected by your admin (example)", "Allowed for you", "No: the agent can see the widget is open but may not read its values"]
   };
@@ -111,12 +112,12 @@
     uid = 0;
     return {
       inst: { key: "inst", name: "UK Conduct & Markets", full: "UK Conduct & Markets · Compliance", plan: "Team plan · 6 members (invented) · approver: you · seat contract", agents: ["studio", "chart", "reg", "pi", "guide"], windows: [
-        { n: 1, name: "Markets", cap: 60, today: 0, passing: [], widgets: [W("chart", 0, 0, 8, 5, "V"), W("entity", 8, 0, 4, 3, "V"), W("pi", 8, 3, 4, 3, "V"), W("news", 0, 5, 4, 4, "V"), W("screener", 4, 5, 4, 4, "R"), W("tv", 8, 6, 4, 3, "V")] },
+        { n: 1, name: "Markets", cap: 60, today: 0, passing: [], widgets: [W("chart", 0, 0, 8, 5, "V", { mins: 42 }), W("entity", 8, 0, 4, 3, "V"), W("pi", 8, 3, 4, 3, "V"), W("news", 0, 5, 4, 4, "V"), W("screener", 4, 5, 4, 4, "R"), W("tv", 8, 6, 4, 3, "V")] },
         { n: 2, name: "UK Conduct", bound: "UK Conduct watch", cap: 120, today: 0, passing: [], widgets: [W("regcal", 0, 0, 4, 4, "T"), W("article", 4, 0, 5, 4, "T"), W("watch", 9, 0, 3, 8, null, { ctx: { scope: "UK Conduct" } }), W("rea", 0, 4, 5, 4, null, { ctx: { regulation: "Consumer Duty", jurisdiction: "UK", article: "lex1" } }), W("today", 5, 4, 4, 4)] },
         { n: 3, name: "Line & Make", cap: 40, today: 0, passing: [], widgets: [W("line", 0, 0, 6, 9), W("approvals", 6, 0, 6, 3), W("spend", 6, 3, 3, 6), W("record", 9, 3, 3, 6)] }
       ] },
       retail: { key: "retail", name: "Starter", full: "Starter · pay as you go", plan: "Personal · pay-as-you-go credits · no add-ons", agents: ["studio", "chart", "guide"], windows: [
-        { n: 1, name: "My desk", cap: 40, today: 0, passing: [], widgets: [W("today", 0, 0, 5, 5), W("chart", 5, 0, 7, 5, "V"), W("watch", 0, 5, 5, 4, null, { ctx: { scope: "Crypto custody enforcement" } }), W("news", 5, 5, 7, 4, "V")] }
+        { n: 1, name: "My desk", cap: 40, today: 0, passing: [], widgets: [W("today", 0, 0, 5, 5), W("chart", 5, 0, 7, 5, "V", { mins: 18 }), W("watch", 0, 5, 5, 4, null, { ctx: { scope: "Crypto custody enforcement" } }), W("news", 5, 5, 7, 4, "V")] }
       ] }
     };
   }
@@ -222,9 +223,9 @@
       const names = aff.filter((w) => !followInfo(w)).map((w) => TYPES[w.type].title);
       const part = aff.filter((w) => followInfo(w)).map((w) => `${TYPES[w.type].title} (${followInfo(w).mapped[0] || "can't follow " + followInfo(w).cannot.join(", ")})`);
       const stay = win().widgets.filter((w) => w.link !== g && TYPES[w.type].follows.length).map((w) => TYPES[w.type].title);
-      act(by === "you" ? "you" : by, `set <b>◆${g} ${ctxLabel(g)}</b> · followed: ${names.join(", ") || "none on this desk"}${part.length ? " · partly: " + part.join(", ") : ""}${stay.length ? " · stayed put: " + stay.slice(0, 3).join(", ") : ""}${symChanged ? " · 2 cr" : ""}`);
-      if (symChanged) charge("chart", 1), charge("studio", 1);
-      rec(by === "you" ? "you" : by, `◆${g} context: ${Object.keys(patch).filter((k) => patch[k] != null && k !== "topic").map((k) => k + " " + (k === "article" ? (S[patch[k]] ? S[patch[k]].outlet : patch[k]) : patch[k])).join(", ")}`, aff.map((w) => TYPES[w.type].title).join(", "), symChanged ? 2 : 0);
+      act(by === "you" ? "you" : by, `set <b>◆${g} ${ctxLabel(g)}</b> · followed: ${names.join(", ") || "none on this desk"}${part.length ? " · partly: " + part.join(", ") : ""}${stay.length ? " · stayed put: " + stay.slice(0, 3).join(", ") : ""}${symChanged ? " · 1 cr (Studio markers; the chart's meter covers the rest)" : ""}`);
+      if (symChanged) charge("studio", 1);
+      rec(by === "you" ? "you" : by, `◆${g} context: ${Object.keys(patch).filter((k) => patch[k] != null && k !== "topic").map((k) => k + " " + (k === "article" ? (S[patch[k]] ? S[patch[k]].outlet : patch[k]) : patch[k])).join(", ")}`, aff.map((w) => TYPES[w.type].title).join(", "), symChanged ? 1 : 0);
       bus.send("ctx", { g, patch, by });
     }
     renderDeskbar(); renderDock();
@@ -307,6 +308,20 @@
     const ds = $(".dspend", $("#deskbar")); if (ds) ds.replaceWith(deskSpend());
   }
 
+  let chartCap = 100;
+  const meterText = (w) => w.paused ? `paused · ${w.mins || 0} min today · ${((w.mins || 0) * 0.1).toFixed(1)} cr` : `0.1 cr/min · ${w.mins || 0} min today · ${((w.mins || 0) * 0.1).toFixed(1)} cr`;
+  const liveCharts = () => win().widgets.filter((x) => x.type === "chart" && !x.paused);
+  function chartSum() {
+    const all = win().widgets.filter((x) => x.type === "chart"); if (!all.length) return null;
+    const lv = liveCharts().length, cr = all.reduce((a, x) => a + (x.mins || 0) * 0.1, 0);
+    return h("button", { class: "dspend chartsum", title: "Charts on this desk: each 0.1 cr a minute of use, summed here. Minutes INVENTED.", onclick: openSpend }, `charts ${lv} live · ${(lv * 0.1).toFixed(1)} cr/min · today ${cr.toFixed(1)} cr`);
+  }
+  function openChartCap() {
+    Studio.sheet("Daily chart cap", [h("p", { style: "margin:0" }, "Charts cost 0.1 cr a minute each while live on a screen. Your daily chart cap stops them all at a limit you set; at the cap they pause, and nothing resumes until you raise it or the day turns."),
+      h("div", { class: "chips" }, [100, 150, 200].map((v) => h("button", { class: "chip" + (v === chartCap ? " on" : ""), onclick: () => { const was = chartCap; chartCap = v; Studio.closeSheet(); allWidgets().filter((x) => x.type === "chart" && x.paused === "cap").forEach((x) => { if (v > was) x.paused = null; refreshWidget(x, true); }); rec("you", `daily chart cap set to ${v} cr`, null, 0); act("you", `set the daily chart cap to <b>${v} cr</b>${v > was ? " · paused charts resumed" : ""}`); renderDeskbar(); } }, `${v} cr${v === 100 ? " (default)" : ""}`))),
+      h("p", { class: "muted", style: "margin:0;font-size:12px" }, "Settings › Spending. On team plans the approver can set a ceiling your cap cannot pass. The owner set the default at 100 cr (4 Dec).")]);
+  }
+  setInterval(() => { if (!WSS) return; liveCharts().forEach((w) => { w.mins = (w.mins || 0) + 1; const el = app.querySelector(`[data-wid="${w.id}"] .meterchip`); if (el) el.textContent = meterText(w); }); const cs = $(".chartsum", $("#deskbar")); if (cs) cs.replaceWith(chartSum()); }, 60000);
   const RENDER = {
     chart(w, c, body, el) {
       const sym = c.symbol || "COIN", I = symInfo(sym), win0 = c.window || "30d";
@@ -317,9 +332,18 @@
       const pick = h("button", { class: "sym pick", title: "Symbol box drawn by Studio: on the lower tier the chart does not report your own changes, so the host owns the picker" }, sym + " ▾");
       pick.onclick = (e) => { e.stopPropagation(); Studio.menu(pick, Object.keys(SYM).map((k) => ({ label: k, hint: symInfo(k).name, fn: () => w.link ? setCtx(w.link, { symbol: k }) : (w.ctx.symbol = k, w.ctx.entity = symInfo(k).entity, w.sel = null, refreshWidget(w)) }))); };
       const nLive = allWidgets().filter((x) => x.type === "chart").length;
-      const live = h("span", { class: "standin", title: "Each live chart is a chart session: a credit lease and a poll every 2 seconds, with 8 live per user. Charts on a desk that is not on a screen sleep: data paused, slow poll, still on their lease; waking is free unless the 30-minute lease ran out. Charts on a closed desk are torn down; Studio keeps the layout and replays it on return." }, `live chart ${nLive} of 8`);
-      body.append(h("div", { class: "chartbar" }, pick, h("span", { class: "muted" }, `${I.name} · ${I.ex}`), seg, why, live, h("span", { class: "standin", title: "A stand-in drawn with Canvas for the ChartIQ MCP App at the lower tier. News markers and why did it move? are Phase 2 behaviour. Prices are invented." }, "stand-in · ChartIQ MCP App · markers Phase 2 · prices INVENTED")), box);
+      const live = h("button", { class: "standin meterchip", title: `This chart's meter: 0.1 cr a minute while it is live on a screen (owner's price, 4 Dec); four charts cost four times one. Live chart ${nLive} of 8 per user. On a desk that is not on a screen it sleeps and its meter stops; untouched for 8 hours it pauses; at your daily chart cap (default 100 cr) every chart pauses. Minutes INVENTED.`, onclick: (e) => { e.stopPropagation(); openSpend(); } }, meterText(w));
+      if (w.sim) why.disabled = true, why.title = "Off on simulated data: there is no real move to explain";
+      const sim = w.sim ? h("span", { class: "simb", title: "Simulated live: invented ticks for dev and demos, not market data" }, "Simulated live · not market data") : null;
+      body.append(h("div", { class: "chartbar" }, pick, h("span", { class: "muted" }, `${I.name} · ${I.ex}`), seg, why, live, sim, h("span", { class: "standin", title: "A stand-in drawn with Canvas for the ChartIQ MCP App at the lower tier. News markers and why did it move? are Phase 2 behaviour. Prices are invented." }, "stand-in · ChartIQ MCP App · markers Phase 2 · prices INVENTED")), box);
       if (w.following) box.append(h("div", { class: "following" }, `following ${sym}… symbol, then window (≈ 4 s in the product)`));
+      if (w.paused) {
+        box.classList.add("isPaused");
+        const msg = w.paused === "idle" ? ["Paused: untouched for 8 hours", "No charge, no data while paused."] : [`Paused: today's chart cap (${chartCap} cr) reached`, "Every chart pauses at your daily chart cap. Nothing resumes on its own until you raise it or the day turns."];
+        const btn = w.paused === "idle" ? h("button", { class: "btn small commit", onclick: (e) => { e.stopPropagation(); w.paused = null; w.idleFrom = null; rec("you", "resumed a paused chart · meter restarted", "Chart", 0); refreshWidget(w, true); renderDeskbar(); } }, "Tap to resume")
+          : h("button", { class: "btn small", onclick: (e) => { e.stopPropagation(); openChartCap(); } }, "Change the cap");
+        box.append(h("div", { class: "pausedbox" }, h("b", null, msg[0]), h("span", null, msg[1]), btn));
+      }
       let geo = null;
       const draw = () => { geo = drawChart(cv, w, sym, win0); };
       if (w._ro) w._ro.disconnect();
@@ -362,7 +386,7 @@
       body.append(h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "big" }, nm), sym ? h("span", { class: "tick" }, `${sym} · ${I.ex}`) : null));
       if (sym) {
         const s = series(sym), a = s[s.length - 2], b = s[s.length - 1], ch = (b.c / a.c - 1) * 100;
-        body.append(h("div", { class: "row" }, h("span", { class: "big num" }, money(I, b.c)), h("span", { class: "num " + (ch >= 0 ? "up" : "dn") }, `${ch >= 0 ? "+" : ""}${ch.toFixed(1)}%`), h("span", { class: "muted", style: "font-size:11px" }, "delayed 15 min · INVENTED")));
+        body.append(h("div", { class: "row" }, h("span", { class: "big num" }, money(I, b.c)), h("span", { class: "num " + (ch >= 0 ? "up" : "dn") }, `${ch >= 0 ? "+" : ""}${ch.toFixed(1)}%`), h("span", { class: "muted", style: "font-size:11px" }, "FMP free tier · INVENTED")));
       }
       const ent = I ? I.entity : c.entity, ids = NEWS[ent] || [];
       const players = [...new Set(ids.flatMap((id) => S[id].entities || []))].slice(0, 5);
@@ -581,7 +605,7 @@
       chip.onclick = () => { target = g; renderDeskbar(); renderDock(); };
       bar.append(chip);
     });
-    bar.append(h("button", { class: "btn small addw", onclick: openPalette }, "+", h("span", { class: "t" }, " Add widget")), h("span", { class: "grow" }), deskSpend());
+    bar.append(h("button", { class: "btn small addw", onclick: openPalette }, "+", h("span", { class: "t" }, " Add widget")), h("span", { class: "grow" }), chartSum(), deskSpend());
     const items = deskEl.querySelectorAll(".w").length;
     bar.append(h("span", { class: "pager" }, h("button", { class: "btn small ghost", "aria-label": "Previous widget", onclick: () => pageBy(-1) }, "‹"), h("span", { id: "pgn" }, `1 / ${items}`), h("button", { class: "btn small ghost", "aria-label": "Next widget", onclick: () => pageBy(1) }, "›")));
   }
@@ -667,7 +691,7 @@
       h("div", { class: "eyebrow" }, `Today by agent · ${tot} cr`), ...ws().agents.map((a) => h("div", { class: "spb" }, h("span", null, AG[a].name), h("div", { class: "meter" + (a === "pi" ? " web" : "") }, h("i", { style: `width:${((spend[a] || 0) / mx) * 100}%` })), h("span", { class: "num mono", style: "text-align:right" }, `${spend[a] || 0} cr`))),
       h("div", { class: "eyebrow" }, "Desks today against their caps"), ...ws().windows.map((x) => h("div", { class: "spb" }, h("span", null, x.name), h("div", { class: "meter" }, h("i", { style: `width:${Math.min(100, (x.today / x.cap) * 100)}%` })), h("span", { class: "num mono", style: "text-align:right" }, `${x.today}/${x.cap}`))),
       h("div", { class: "eyebrow" }, "What an always-on desk costs"),
-      h("dl", { class: "kv" }, h("dt", null, "Quiet day"), h("dd", null, "≈ 4 cr: watch checks find nothing (0 cr), charts warmed (≈ 1 cr each), no notes"), h("dt", null, "Busy day"), h("dd", null, "≈ 25–40 cr: watch runs with news, Reg summaries, margin notes"), h("dt", null, "Open charts"), h("dd", null, `${allWidgets().filter((x) => x.type === "chart").length} live of 8 per user. Linked charts share one lease per group (renewed with one tap when it ends); an unlinked chart has its own: ≈ 10 cr held at open (unused returned), 2 cr to open, 1 cr per new symbol. Every chart starts through its open call. A group lease runs 30 min hard; each distinct symbol in a group is its own unit if a group price is set. Charts on a desk not on a screen sleep (data paused, slow poll); waking is free unless the lease ran out. ChartIQ's proposed prices; the group-lease price is the owner's decision`), h("dt", null, "Presence cap"), h("dd", null, "30 cr a day for unprompted notes; then one “3 more things happened” line"), h("dt", null, "Workspace cap"), h("dd", null, wsKey === "inst" ? "220 cr a day, set by the approver; going over asks the approver" : "you set it; pay as you go")),
+      h("dl", { class: "kv" }, h("dt", null, "Quiet day"), h("dd", null, "≈ 4 cr plus chart minutes: watch checks find nothing (0 cr), no notes; each chart 0.1 cr a minute while on screen (one chart through a 6-hour day ≈ 36 cr)"), h("dt", null, "Busy day"), h("dd", null, "≈ 25–40 cr: watch runs with news, Reg summaries, margin notes"), h("dt", null, "Charts"), h("dd", null, `${allWidgets().filter((x) => x.type === "chart").length} live of 8 per user · 0.1 cr a minute each while live on a screen (owner, 4 Dec); four charts cost four times one. Sleeping charts (desk not on a screen) stop their meter. Untouched for 8 hours, a chart pauses: no charge, no data. Daily chart cap ${chartCap} cr (your setting; default 100): at the cap every chart pauses. Data: FMP free tier today`), h("dt", null, "Daily chart cap"), h("dd", null, h("button", { class: "btn small ghost", onclick: () => { Studio.closeSheet(); openChartCap(); } }, `${chartCap} cr · change`)), h("dt", null, "Presence cap"), h("dd", null, "30 cr a day for unprompted notes; then one “3 more things happened” line"), h("dt", null, "Workspace cap"), h("dd", null, wsKey === "inst" ? "220 cr a day, set by the approver; going over asks the approver" : "you set it; pay as you go")),
       h("p", { class: "muted", style: "font-size:12px;margin:0" }, "Credit figures are placeholders: the owner is revisiting prices. External agents (ChartIQ, RegEventAnalyzer) bill through Studio; HeyGen video bills your HeyGen account.")]);
   }
   function openRecord() {
@@ -909,7 +933,7 @@
     { t: "06:55", ag: "studio", d: 0, cr: 4, txt: "Crypto custody watch: <b>2 new</b> (SEC Colorado case: 5 copies collapsed to 1)", rec: "Crypto custody watch check · 2 new" },
     { t: "06:55", ag: "studio", d: 0, cr: 0, inst: 1, txt: "Regional banks CRE watch: 0 new → no model call · 0 cr", rec: "Regional banks CRE check · quiet" },
     { t: "06:57", ag: "studio", d: 1, cr: 9, txt: "Morning brief written · 5 items, cited", rec: "Morning brief" },
-    { t: "06:58", ag: "chart", d: 0, cr: 2, txt: "COIN and META: data pulled and FTS news markers for 30 days (markers are Phase 2)", rec: "chart data: COIN, META · news markers" },
+    { t: "06:58", ag: "studio", d: 0, cr: 2, txt: "FTS news markers for COIN and META, 30 days (markers are Phase 2; the charts' meters run only in use)", rec: "news markers: COIN, META" },
     { t: "06:58", ag: "reg", d: 1, cr: 9, inst: 1, txt: "FCA “Our approach to agentic AI” (24 Nov): obligation summary drafted", rec: "obligation summary: FCA agentic AI statement" },
     { t: "06:59", ag: "studio", d: 1, cr: 0, inst: 1, txt: "opened in the passing lane on UK Conduct: <b>FCA statement + Reg summary</b> · why: new on your UK Conduct watch", rec: "opened passing widget · new on UK Conduct watch", lane: 1 },
     { t: "06:59", ag: "studio", d: 1, cr: 6, inst: 1, txt: "drafted <b>UK Conduct Weekly</b> for your approval · 42 recipients", rec: "newsletter draft: UK Conduct Weekly" },
@@ -1000,6 +1024,13 @@
     evNote = false;
   }
 
+  function showWinOf(w) { const i = ws().windows.findIndex((x) => x.widgets.includes(w)); if (i >= 0 && i !== winIx) showWin(i); }
+  function pauseScene(kind) {
+    const cw = chartW(); if (!cw) return; showWinOf(cw); cw.sim = false;
+    if (kind === "idle") { cw.paused = "idle"; act("studio", "<b>Chart</b> paused: untouched for 8 hours · no charge, no data", { un: true }); rec("studio", "chart paused · untouched 8 hours", "Chart", 0, "idle rule (owner, 4 Dec)"); }
+    else { win().widgets.filter((x) => x.type === "chart").forEach((x) => { x.paused = "cap"; }); cw.mins = Math.max(cw.mins || 0, 1000); act("studio", `charts paused · today's chart cap (${chartCap} cr) reached`, { un: true }); rec("studio", `charts paused at the daily chart cap (${chartCap} cr)`, "Chart", 0, "your setting"); say("studio", [h("p", { style: "margin:0" }, `Your charts reached today's chart cap of ${chartCap} cr and are paused. Nothing else stops: news, watches and the Line carry on. You can raise the cap, or they resume tomorrow.`), h("button", { class: "btn small", onclick: openChartCap }, "Change the cap")]); }
+    refreshWidget(cw, true); renderDeskbar();
+  }
   const SCENES = {
     async morning(tok) { resetAll(true, true); logEl.innerHTML = ""; record = []; spend = {}; Studio.balance = 2400; ws().windows.forEach((x) => (x.today = 0)); notes = {}; if (wsKey === "inst") showWin(0); renderAll(); await runMorning(true, tok); },
     async event(tok) {
@@ -1076,6 +1107,9 @@
     async link(tok) { if (wsKey === "inst") { showWin(1); await typeInto("link RegEventAnalyzer to teal", tok); } else await typeInto("link the chart and news on violet", tok); },
     async add(tok) { if (wsKey === "inst") showWin(0); await typeInto(wsKey === "inst" ? "put a regulatory calendar next to the chart" : "add a regulatory calendar", tok); },
     async nomodel() { await noModel(); },
+    async chartidle() { pauseScene("idle"); },
+    async chartcap() { pauseScene("cap"); },
+    async simlive() { const cw = chartW(); if (!cw) return; showWinOf(cw); cw.sim = true; cw.paused = null; refreshWidget(cw, true); say("studio", [h("p", { style: "margin:0" }, "This chart is in simulated live mode for the demo: invented ticks under a fixed badge. I won't cite it or explain its moves; “why did it move?” is off until it shows market data again.")]); rec("you", "chart set to simulated live (demo)", "Chart", 0); },
     async low(tok) { Studio.balance = 60; Studio.changed(); await typeInto("How has enforcement against crypto custodians evolved since 2024, and who's next?", tok); }
   };
 

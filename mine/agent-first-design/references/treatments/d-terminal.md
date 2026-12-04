@@ -142,14 +142,14 @@ exportable record. An **unbound desk** is just a layout ("Markets", "My morning"
 ```
  MONITOR 1 · desk "Markets"                MONITOR 2 · desk "UK Conduct" (bound)       MONITOR 3 · desk "Line & Make"
 ┌─────────────────────────────────────┐  ┌─────────────────────────────────────┐  ┌─────────────────────────────────────┐
-│ Chart COIN ◆V            FMP 15m │FTS│  │ Reg calendar ◆T              FTS·Reg│  │ THE LINE (as a widget)              │
+│ Chart COIN ◆V           FMP free │FTS│  │ Reg calendar ◆T              FTS·Reg│  │ THE LINE (as a widget)              │
 │  ╱╲    ╱╲╱●──── news markers         │  │  10 Dec  PRA CP deadline            │  │ ▸ on the line: Studio Chart Reg PI  │
 │ ╱  ╲╱╲╱   ↑ "why did it move?"       │  │  16 Dec  FCA PS on AI (expected)    │  │   Guide · you                       │
 ├──────────────────┬──────────────────┤  ├──────────────────┬──────────────────┤  │ 07:00 Studio  Morning: 3 new on UK  │
 │ News ◆V   FTS    │ Entity ◆V  FTS   │  │ RegEventAnalyzer │ Watch feed  FTS  │  │   Conduct, 2 on Crypto, CRE quiet   │
 │ Coinbase · 7d    │ Coinbase  [COIN] │  │ unlinked · app   │ UK Conduct · 3   │  │ 07:01 Chart   COIN markers loaded   │
 │ • TerraUSD suit  │ key players, tone│  │ FCA AI statement │ new              │  │ 07:02 Reg     FCA statement: 4      │
-│   dismissed …    │ quote (FMP 15m)  │  │ impact: 4 duties │                  │  │   obligations, 1 deadline           │
+│   dismissed …    │ quote (FMP free) │  │ impact: 4 duties │                  │  │   obligations, 1 deadline           │
 ├──────────────────┼──────────────────┤  ├──────────────────┴──────────────────┤  ├─────────────────────────────────────┤
 │ Screener ◆R FTS·FMP │ PowerIntell    │  │ Article panel ◆T  FTS               │  │ Approvals (2)  │ Workspace spend   │
 │ "UK banks named  │ ◆V open web ·    │  │ (follows the Reg group's article)   │  │ UK Conduct     │ today 31 cr        │
@@ -159,18 +159,18 @@ exportable record. An **unbound desk** is just a layout ("Markets", "My morning"
                                                                                      └─────────────────────────────────────┘
  every window has the docked Line at its foot unless the Line is pinned as a widget on that window
 
- charts: 1 live of 8 (the chart server's cap per user, across sessions and windows)
+ charts: 1 live of 8 (the chart server's cap per user, across sessions and windows) · each 0.1 cr a minute of use
  desk "Crypto" (flipped away on monitor 1): Chart BTC · Chart ETH  ── asleep: data paused, slow poll (20 s),  
-                                                                      still on their lease and in the 8; closed desks
-                                                                      are torn down, layout kept, replayed on return
- ◆V chip: "◆V COIN · 30d · lease 22 min"  (a group lease runs 30 min hard; one tap renews when it ends)
+                                                                      meter stopped, still in the 8; closed desks are
+                                                                      torn down, layout kept, replayed on return
+ desk bar: Markets · charts 1 live · 0.1 cr/min · today 4.2 cr · chart cap 4 of 100 cr
 ```
-**Charts are the scarce widget.** Each open chart is its own chart session: one credit lease, its own frame, and a
-poll to the chart server every 2 seconds. So the host keeps a chart busy only while it is on a screen: a chart on a desk
+**Charts are the scarce widget.** Each open chart is its own chart session: its own per-minute meter (from 0.1 cr a
+minute of use, the owner's price, 4 Dec), its own frame, and a poll to the chart server every 2 seconds. So the host keeps a chart busy only while it is on a screen: a chart on a desk
 that is flipped away, or in a minimised window, **sleeps** (its data refresh paused, its poll slowed but kept under
-30 seconds so it never goes stale), and wakes on its own lease at no new charge. A chart on a desk that is **closed** is
+30 seconds so it never goes stale), its meter stops, and it wakes at no extra charge. A chart on a desk that is **closed** is
 torn down; Studio keeps its layout and replays it on return ("restoring chart 2 of 3" in the status line). A ninth live
-chart is refused by the chart server until another lapses; the host says so before it happens: "8 of N live charts:
+chart is refused by the chart server until another lapses; the host says so before it happens: "N of N live charts:
 close one?" (§6.2).
 
 ### 2.3 The widget contract (one contract, three kinds, two tiers)
@@ -213,13 +213,17 @@ commands:    the 76 generated chart commands, each {chartId, parameters} (symbol
 agent:       none of its own before Phase 3. Studio drives the chart's tools; an unprompted note on a chart comes
              from Studio's watching agent, citing FTS (explain, never advise)
 sources:     - ChartIQ        render          model: n/a
-             - FMP            delayed 15 min / end of day   bars for drawing only: never forwarded to a model
+             - FMP            free tier today (delayed and real-time tiers wait for a provider)
+                              bars for drawing only: never forwarded to a model
              - FTS news       markers (Phase 2)              model: yes
 entitlement: answered by the chart server per source (may see; may go to a model: raw, summary or none)
-cost shape:  per chart session: lease authorised at open (~10 cr held, unused returned), session_open 2,
-             bars_delayed 1 per data pull (a new symbol), commands 0; news markers ~3 and explain move ~3 on
-             Studio's own endpoints, never charged twice. Prices not yet approved (ChartIQ owner gate 8).
-             Estimate on each tool definition, receipt on each tool result, both drawn by the host.
+cost shape:  per chart, per minute of use, from 0.1 cr a minute (owner, 4 Dec): four charts cost four times one.
+             News markers and explain move are Studio's own endpoints, charged once. Estimate on each tool
+             definition, receipt on each tool result, both drawn by the host. Underneath, the data lease (one
+             per link group, one per unlinked chart) is billing plumbing, not a price the user sees.
+states:      live · following… · asleep (hidden; meter stopped) · Paused: tap to resume (untouched 8 hours;
+             no charge, no data) · Paused at your daily chart cap (link to the setting) · Simulated live
+             (dev and demos; labelled on the chart, never mistakable for market data)
 live limit:  N live charts per user across sessions; hidden charts sleep (host calls chart_visibility, stops the
              data refresh, tears the frame down); the host keeps the shared MCP session alive while all are asleep
 layout:      the frame cannot keep it (opaque sandbox); Studio saves chartstate. Read works; one-call restore is
@@ -266,7 +270,7 @@ What the host (Studio) brokers, so widgets never talk to each other directly:
  Chart ◆V         News ◆V          Entity ◆V        PowerIntell ◆V (app)          RegEventAnalyzer (unlinked)
  COIN → META      Coinbase → Meta  Coinbase → Meta  follows topic only:            stays on
  markers reload   7d, FTS          key players      ┌ Following "Meta" as a topic ┐ FCA AI statement
- (≈1 cr)          (≈1–3 cr)        (≈1 cr)          │ can't follow: symbol, window│ (not in a group)
+ (meter runs)     (≈1–3 cr)        (≈1 cr)          │ can't follow: symbol, window│ (not in a group)
                                                     │ open web · not FTS          │
                                                     └─────────────────────────────┘
  Line:  Studio · ◆V now META. PowerIntell follows the topic only; its results are open web, not FTS.
@@ -280,8 +284,9 @@ What the host (Studio) brokers, so widgets never talk to each other directly:
   lower tier the chart's symbol box is in the widget header, drawn by Studio: typing there sets the group, as any other
   widget would. If the user changes the symbol inside the frame anyway, the host picks it up from the next status poll
   (about 2 seconds late) and offers "◆V to MSFT too?" rather than moving the group silently.
-- **Many charts in one group** each follow by their own calls but **share one lease** (ChartIQ ruling, 3 Dec: linked charts
-  show one symbol, so five linked windows are not billed five times). An unlinked chart keeps a lease of its own (§6.2).
+- **Many charts in one group** each follow by their own calls and **each runs its own meter**: four linked charts cost
+  four times one (the owner's price, 4 Dec: multiple charts are where the value is). Underneath, the group shares one
+  data lease (ChartIQ's ruling, 3 Dec); that is plumbing the user does not pay for separately (§6.2).
 
 ### 2.5 The catalogue and the "add a widget" moment
 
@@ -292,13 +297,13 @@ What the host (Studio) brokers, so widgets never talk to each other directly:
 | Studio | **Today** (brief, watches, blind spots, waiting on you) | — | article, scope | FTS |
 | Studio | **Watch feed** | scope | article | FTS |
 | Studio | **News** (live FTS stream for the context) | symbol→entity, entity, scope, window | article | FTS |
-| Studio | **Entity** (key players, tone, quote) | symbol, entity | entity, symbol | FTS · FMP delayed |
+| Studio | **Entity** (key players, tone, quote) | symbol, entity | entity, symbol | FTS · FMP free tier |
 | Studio | **Article panel** | article | entity | FTS |
-| Studio | **Screener** (natural language in, table out) | scope, window | symbol, entity | FTS · FMP delayed |
+| Studio | **Screener** (natural language in, table out) | scope, window | symbol, entity | FTS · FMP free tier |
 | Studio | **Alerts** (price, news, regulatory; silent unless triggered) | symbol, entity, regulation | article, symbol | FTS · FMP |
 | Studio | **Regulatory calendar** (add-on) | scope (jurisdiction, agency), regulation | regulation, article | FTS · Reg add-on |
 | Studio | **Notebook**, **Brief**, **Newsletter draft**, **Video / Audio**, **Run record**, **Usage & balance**, **House notes**, **Approvals** | notebook: scope | article | FTS |
-| ChartIQ (lower tier) | **Chart**, **Compare**, **Studies**; news markers and "why did it move?" in Phase 2 | symbol, window, range (by tool call) | nothing today (host owns the picker); Phase 2: marker → article | ChartIQ · FMP delayed · FTS (markers) |
+| ChartIQ (lower tier) | **Chart**, **Compare**, **Studies**; news markers and "why did it move?" in Phase 2 | symbol, window, range (by tool call) | nothing today (host owns the picker); Phase 2: marker → article | ChartIQ · FMP free tier · FTS (markers) |
 | App | **RegEventAnalyzer** | regulation, jurisdiction, entity | regulation, article | app · FTS |
 | App | **PowerIntell** | topic (maps from entity) | — | **open web · not FTS** (grey) |
 | App | **Waypoint Guide** (help on the terminal itself) | the focused widget | — | Waypoint guides |
@@ -473,12 +478,12 @@ What the agent did before you sat down, in the order the record shows it:
  06:55  Studio   Crypto custody check: 2 new (SEC Colorado case cluster collapsed: 5 copies → 1)        4 cr
  06:55  Studio   Regional banks CRE check: 0 new → no model call                                       0 cr
  06:57  Studio   Morning brief written (5 items, cited)                                                9 cr
- 06:58  Chart    COIN, META charts warmed; FTS news markers for 30 days                                 2 cr
+ 06:58  Studio   FTS news markers for COIN and META, 30 days (the charts' meters run only in use)       2 cr
  06:58  Reg      FCA "Our approach to agentic AI" (Nov 24): obligation summary drafted                  9 cr
  06:59  Studio   opened in passing lane: "FCA statement + Reg summary" (why: on your UK Conduct watch)  0 cr
  06:59  Studio   newsletter "UK Conduct Weekly" drafted for approval (42 recipients)                    6 cr
  07:00  Studio   margin note on Chart COIN (trigger: a move plus a named FTS item)                      1 cr
-                 overnight total 36 cr · Studio 25 · Chart 2 · Reg 9 · PowerIntell 0 · Guide 0 · cap 120/day
+                 overnight total 36 cr · Studio 27 · Chart 0 · Reg 9 · PowerIntell 0 · Guide 0 · cap 120/day
 ```
 
 ```
@@ -572,7 +577,9 @@ checks, before anything else:
 
 One window, one desk, a default **Starter** workspace that already works on the first visit: **Today**, a **Chart** of
 a name the user mentions in onboarding (linked violet with **News** and **Entity**), one **Watch feed**, and the Line
-docked. Pay-as-you-go credits; balance pill always visible; the cost card for anything over threshold.
+docked. Pay-as-you-go credits; balance pill always visible; the cost card for anything over threshold. The chart's
+meter (0.1 cr a minute while on screen) shows on the chart, and the daily chart cap (100 cr by default) is in plain
+sight in Settings › Spending, linked from the chart when it pauses.
 
 ```
  DESKTOP (one window)                                     PHONE 375 px
@@ -589,7 +596,7 @@ docked. Pay-as-you-go credits; balance pill always visible; the cost card for an
 ```
 **The chart on phone is not a March requirement** (SD lead's call, 3 Dec; owner decision 8): the retail opening on a
 phone is, and the desktop chart is. Until the chart's phone sizing is measured (its minimum is 375 × 340 and its height
-is fixed today), the phone's chart card shows the symbol, the last delayed price and the news markers as a list, with
+is fixed today), the phone's chart card shows the symbol, the last price (FMP free tier) and the news markers as a list, with
 "Open the chart on desktop"; the swipeable chart arrives when ChartIQ's phone posture is measured.
 
 **Phone is a serious surface:** the Line is the home screen; widgets are cards above it, one at a time, swipeable;
@@ -608,12 +615,13 @@ as a strip so "the chart and the news follow each other" is visible on a small s
 
 ### 6.1 Entitlement badges, per widget
 
-Every widget's header carries **source badges**: `FTS` · `ChartIQ` · `FMP 15m` (delayed) · `EOD` · `open web` (grey) ·
+Every widget's header carries **source badges**: `FTS` · `ChartIQ` · `FMP free` (free tier today) · `Simulated live` ·
+`EOD` · `open web` (grey) ·
 `Client feed` · `Reg add-on`. Tapping one shows: what the source is, the user's permission for it, and **whether its
 data may be sent to a model** (a licence question as much as a privacy one: many market-data licences restrict use in
 models). If a widget's data may not go to a model, the agent says "I can see this widget is open but I'm not permitted
 to read its values" and works around it. The scope chip and **What I used** list vendors, not just the FTS scope:
-"Answering from: Coinbase · 30 days · FTS news + FMP delayed prices". Permission is per user per source, set by the org
+"Answering from: Coinbase · 30 days · FTS news + FMP free-tier prices". Permission is per user per source, set by the org
 admin on team plans. **The badge is drawn by Studio from the widget's server's answer, never by the app's frame** (an app
 cannot be trusted to answer for itself). The chart server already holds, per provider, whether data may go to a model
 (raw, summary or none) and the user's data tier; its quote bars are for drawing only and Studio never forwards them to a
@@ -623,48 +631,51 @@ model. TVEyes answers the same question for transcripts.
 
 - The foundations cost surface stays: under threshold runs and closes with a receipt; above it, an app-drawn cost card;
   recurring spend asks for a monthly cap; not-enough-credits is said before running.
-- **Per-agent spend on one balance:** the balance pill opens a split: "today 36 cr · Studio 25 · Chart 2 · Reg 9 ·
+- **Per-agent spend on one balance:** the balance pill opens a split: "today 36 cr · Studio 27 · Chart 0 · Reg 9 ·
   PowerIntell 0 · Guide 0". External agents bill through Studio (ChartIQ's sign-in and credits go through Studio).
 - **Workspace and desk spend:** each desk bar shows today and month against its cap ("31 / 120 cr today"); the workspace
   shows the sum.
 - **What an always-on desk costs:** a desk card shows its **quiet-day** and **busy-day** estimate ("≈ 4 cr on a quiet
   day, 25–40 on a busy one; cap 120/day") built from its watches (silent unless new: a quiet check is a search credit or
-  nothing), its warmed charts (≈1 cr per symbol per day), and its presence cap.
+  nothing), its charts' **minutes of use** (0.1 cr a minute each: two charts through a 6-hour day ≈ 72 cr), and its
+  presence cap.
 - Cost cards name the agent that will spend: "Reg will map obligations · ≈ 8–12 cr".
 - **Every widget's cost comes from its server, drawn by Studio.** The server puts an estimate on each tool definition and
   a receipt on each tool result (units, operation, lease draw); Studio draws the card and the receipt and stays the
   system of record for the balance. Above 25 cr Studio asks first, as everywhere.
-- **What an open chart costs (stated, not hidden).** Each live chart is a chart session: a lease of about 10 cr held at
-  open (what is unused goes back), 2 cr to open, 1 cr per data pull when its symbol changes, commands free.
-  **Scrolling back, jumping in time or widening the range costs a data pull; the timer refresh does not**, so the
-  receipt line names it ("1 cr · data pull: jumped to Aug 2026"). Each live chart also polls
-  the chart server every 2 seconds, which costs no credits but counts against the chart server's **cap of N live charts
-  per user**. Studio shows "3 live charts" in the desk bar, and the desk card's estimate counts them. *Prices are
-  ChartIQ's proposal, not yet approved.*
+- **What a chart costs: a meter per chart (owner's price, 4 Dec).** Each chart is charged **per minute of use, from
+  0.1 cr a minute**; four charts cost four times one, because multiple charts are where the value is. The design counts
+  a minute of use as a minute the chart is live on a screen (to confirm with CQ-T0). The meter shows **on the chart**
+  ("0.1 cr/min · 42 min today · 4.2 cr") and is **summed on the desk bar** ("charts 3 live · 0.3 cr/min · today 11 cr");
+  the receipt line in the record is per chart per hour. A symbol change, scrolling back or a jump in time costs nothing
+  extra to the user under this price; Studio's own news markers and "why did it move?" are charged as Studio's.
+- **Two pauses the user sees, both drawn on the chart:**
+  - **Paused: tap to resume.** A chart nobody has touched for **8 hours** pauses: no charge, no data, its last picture
+    dimmed under the line. One tap resumes it and restarts the meter.
+  - **Paused at your daily chart cap.** The cap is **the user's setting, default 100 cr a day**, changeable within the
+    plan. At the cap every chart pauses with "Paused: today's chart cap (100 cr) reached · Change the cap"; the link opens
+    the setting. Nothing resumes on its own until the cap is raised or the day turns. On team plans the approver can set a
+    ceiling the member's cap cannot pass.
+- **Simulated live,** for dev and demos (being designed by ChartIQ): the chart moves on invented ticks under a fixed
+  "Simulated live · not market data" badge on the chart and in its source sheet; the agent never cites it, and
+  "why did it move?" is refused on it.
+- **Data tier today:** FMP's **free tier**; delayed and real-time tiers wait for a provider (owner decision 3). The source
+  badge says "FMP free" until then.
+- **Still N live charts per user,** across sessions and windows: a 9th is refused until one closes, and a closed chart
+  frees its slot up to 30 seconds late, so the desk counts its own and says "a slot frees shortly" rather than refusing.
 - **Hidden charts sleep; closed charts are torn down.** A chart on a desk that is not on a screen is put to sleep: Studio
-  tells the chart server it is hidden (`chart_visibility` with a poll hint of **20 seconds**, the slowest the chart allows, so it never goes stale),
-  its data refresh stops, and it stays on its lease and counts toward the 8. Waking it is **not a new charge**: it draws
-  on the lease it already has, or its group's (ChartIQ's metering decision, 3 Dec). A chart on a **closed** desk is torn
-  down and frees its slot; Studio keeps its layout and replays it when the desk opens, about 2 seconds a command
-  ("restoring chart 2 of 3"). Studio keeps the shared session alive while every chart is asleep.
-- **What does cost after sleep is the lease clock.** A lease has a 30-minute hard lifetime; if it ran out while the chart
-  slept, continuing is a new authorisation, and the desk shows it as one: the chart wakes showing its last picture and
-  a quiet "lease ended · Renew · ≈ N cr" strip, and asks once.
-- **Every chart starts through the open call.** Nothing else starts paid data: a data request without a server-confirmed
-  card of the user's own only draws on a lease already open and is refused otherwise. So the desk never treats a linked
-  chart as "free to add": adding one shows its open cost like any other.
-- **One lease per link group** (ChartIQ's security ruling, 3 Dec, recorded in their metering decision): three charts on
-  violet share one lease, keyed by (signed-in user, group). A chart joins a group only when the chart server confirms the
-  chart was issued to that user; a group id from Studio or the model is not enough. An **unlinked chart** keeps one lease
-  per chart session. A group lease lasts **30 minutes hard**, even while charts join and leave, and holds at most a set
-  number of charts (figure not set, never above 8); renewing is a new authorisation. So the desk shows **the lease clock
-  on the group chip** ("◆V COIN · lease 22 min") and handles the end gracefully: a quiet strip on the group ("◆V chart
-  lease ended · Renew · ≈ N cr"), one tap to renew, the cost shown before the tap; the charts keep their last picture until
-  then and nothing renews on its own. Adding a chart to a full group says "◆V is at its chart limit: open this one
-  unlinked (its own lease)?". **A group is not one price whatever it shows:** linked charts usually share a symbol, but
-  the server does not force it, so if a group price is set each distinct symbol counts as its own unit, and the group's
-  cost line says so ("◆V · 1 symbol", "◆V · 3 symbols"). **The price of opening and joining a group lease is the owner's
-  decision** (§8, decision 11). The N live charts per user and the per-user budget are unchanged.
+  tells the chart server it is hidden (`chart_visibility` with a poll hint of **20 seconds**, the slowest the chart
+  allows, so it never goes stale), its data refresh stops and **its meter stops**; it still counts toward the 8, and
+  waking it is free. A chart on a **closed** desk is torn down and frees its slot; Studio keeps its layout and replays it
+  when the desk opens, about 2 seconds a command ("restoring chart 2 of 3"). Studio keeps the shared session alive while
+  every chart is asleep.
+- **Every chart starts through the open call,** and its meter starts with it; adding a chart, linked or not, shows its
+  per-minute price before it opens. Nothing else starts paid data.
+- **Underneath: the data lease.** The chart server still holds one data lease per link group (keyed by user and group,
+  membership confirmed by the server, 30 minutes hard, a set number of charts, never above 8) and one per unlinked chart;
+  renewal is a new authorisation. Under per-minute pricing this is plumbing: Studio renews a lease without asking while
+  the daily cap has room, shows nothing on the group chip, and logs renewals in the run record. *Design call, to confirm
+  with CQ-T0 that renewal carries no charge beyond the per-minute meter.*
 
 ### 6.3 The run record across agents
 
@@ -695,7 +706,7 @@ desk; team-visible on team plans.
 | Team | team workspaces, shared desks, approver role, budgets | Team plans |
 | v1 API, keys, SDK, MCP | Connect and extend; names unchanged; the widget contract is public so partners can build widgets | every plan |
 | Apps (Apollo, Apollo Pro, RegLens Pro, PowerIntell) | **external widgets** with their own agents where they have one | tier gates |
-| Market data (entity brief today) | **Entity** and **Chart** widgets; FMP delayed at launch | as today |
+| Market data (entity brief today) | **Entity** and **Chart** widgets; FMP free tier at launch | as today |
 
 ---
 
@@ -740,8 +751,8 @@ the host requirements.
 **New owner decisions:**
 1. **D3 (Pinned and passing) as the direction**, replacing B as the opening posture?
 2. **Execution:** never in Studio (recommended), or an external broker widget under its own permissions later?
-3. **Real-time market data tier** and its source (ChartIQ project proposes one later); until then everything says
-   "delayed 15 min".
+3. **Delayed and real-time market data tiers** and their provider (ChartIQ project proposes one later); until then the
+   chart runs on FMP's free tier and says so.
 4. **Seat or credits for institutions:** a per-seat contract with entitlements (Bloomberg's model) beside pay-as-you-go
    credits for retail?
 5. **Third-party MCP Apps:** which the org admin may allow, and who reviews them (Studio as a host carries their risk).
@@ -753,9 +764,15 @@ the host requirements.
    app, not "chartstudio"). A partner whose licensing is domain-bound needs the exact name early.
 10. **TVEyes clip playback:** transcripts and clip stubs by default; which plans, if any, play clips depends on the
     partnership's licensing terms.
-11. **Price of a linked-chart lease:** what opening a group lease costs, what joining one costs, and the per-group-minute
-    rate for real time (ChartIQ's security lead allowed group leases on 3 Dec; the price is left to the owner, carried by
-    CQ-T0). The design shows whatever is chosen on the renew strip and the desk card.
+11. *(Decided 4 Dec: see below.)*
+
+**Decided by the owner (4 Dec 2026, relayed by CQ-T0):**
+- **Chart price:** per chart, per minute of use, from 0.1 cr a minute; four charts cost four times one. Supersedes the
+  lease-shaped figures (open charge, per-pull charge) and open decision 11.
+- **Daily chart cap:** a user setting, default **100 cr**, changeable within the plan; at the cap charts pause with a link
+  to the setting.
+- **Idle pause:** a chart untouched for 8 hours pauses ("Paused: tap to resume"; no charge, no data).
+- **Data today:** FMP free tier; N live charts per user unchanged; a labelled simulated-live mode for dev and demos.
 
 ## 9. Risks and what D gives up
 
@@ -765,11 +782,10 @@ the host requirements.
 - **Dependency on ChartIQ's schedule and the chart vendor's licence** for the chart, the most "terminal" widget: it lands with their
   Phase 3 (March) and only once the partner's licensing covers the sandbox domain. Mitigation: the contract makes the chart one instance at
   the lower tier; News, Entity, TVEyes and Screener carry the desk until it lands.
-- **Charts are scarce and heavy.** Each live chart is a lease, a frame and a 2-second poll, with N live per user. The
-  design keeps charts busy only on screen, sleeps the rest on their lease (waking is free; only an expired 30-minute
-  lease is renewed, with one tap), states the cost per open chart and per symbol in a group, shares one lease per link
-  group (allowed, capped, renewed through the group chip's clock), and
-  asks for a visibility call (§8.1).
+- **Charts are scarce and heavy.** Each live chart is a per-minute meter, a frame and a 2-second poll, with 8 live per
+  user. The design keeps charts busy only on screen, sleeps the rest with their meters stopped, shows each chart's meter
+  and the desk's sum, pauses at the user's daily cap with a link to change it, and keeps the data lease out of sight
+  (§6.2, §8.1).
 - **Presence can become noise.** The interruption budget, daily cap and mute-as-exclusion are the defence; they need
   tuning with real users.
 - **Retail and advice.** A Grok-like agent for retail traders invites "should I buy?". The answer is designed (describe,

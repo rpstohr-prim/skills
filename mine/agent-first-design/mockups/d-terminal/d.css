@@ -216,3 +216,11 @@
 .cv .following { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: var(--panel, var(--bg)); border: 1px dashed var(--lv); color: var(--fg); font-size: 11.5px; padding: 3px 9px; border-radius: 999px; white-space: nowrap; z-index: 2; }
 .tvl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 12.5px; }
 .tvl li { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+
+/* per-minute chart meter, pauses, simulated live (owner pricing, 4 Dec) */
+.meterchip { cursor: pointer; background: none; font: inherit; font-size: 10.5px; color: var(--fg); }
+.simb { font-size: 10.5px; border-radius: 4px; padding: 0 6px; white-space: nowrap; background: color-mix(in srgb, var(--amber, #e0a030) 22%, transparent); border: 1px solid var(--amber, #e0a030); color: var(--fg); font-weight: 600; }
+.cv.isPaused canvas { opacity: .28; filter: grayscale(1); }
+.pausedbox { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 12px; font-size: 12.5px; z-index: 3; }
+.pausedbox span { color: var(--muted); max-width: 34ch; }
+.chartsum { color: var(--fg); }
