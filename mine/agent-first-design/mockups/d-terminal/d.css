@@ -224,3 +224,4 @@
 .pausedbox { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 12px; font-size: 12.5px; z-index: 3; }
 .pausedbox span { color: var(--muted); max-width: 34ch; }
 .chartsum { color: var(--fg); }
+.provtag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; border: 1px dashed var(--muted); color: var(--muted); border-radius: 4px; padding: 0 5px; }

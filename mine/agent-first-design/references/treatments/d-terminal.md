@@ -142,14 +142,14 @@ exportable record. An **unbound desk** is just a layout ("Markets", "My morning"
 ```
  MONITOR 1 · desk "Markets"                MONITOR 2 · desk "UK Conduct" (bound)       MONITOR 3 · desk "Line & Make"
 ┌─────────────────────────────────────┐  ┌─────────────────────────────────────┐  ┌─────────────────────────────────────┐
-│ Chart COIN ◆V           FMP free │FTS│  │ Reg calendar ◆T              FTS·Reg│  │ THE LINE (as a widget)              │
+│ Chart COIN ◆V            FMP EOD │FTS│  │ Reg calendar ◆T              FTS·Reg│  │ THE LINE (as a widget)              │
 │  ╱╲    ╱╲╱●──── news markers         │  │  10 Dec  PRA CP deadline            │  │ ▸ on the line: Studio Chart Reg PI  │
 │ ╱  ╲╱╲╱   ↑ "why did it move?"       │  │  16 Dec  FCA PS on AI (expected)    │  │   Guide · you                       │
 ├──────────────────┬──────────────────┤  ├──────────────────┬──────────────────┤  │ 07:00 Studio  Morning: 3 new on UK  │
 │ News ◆V   FTS    │ Entity ◆V  FTS   │  │ RegEventAnalyzer │ Watch feed  FTS  │  │   Conduct, 2 on Crypto, CRE quiet   │
 │ Coinbase · 7d    │ Coinbase  [COIN] │  │ unlinked · app   │ UK Conduct · 3   │  │ 07:01 Chart   COIN markers loaded   │
 │ • TerraUSD suit  │ key players, tone│  │ FCA AI statement │ new              │  │ 07:02 Reg     FCA statement: 4      │
-│   dismissed …    │ quote (FMP free) │  │ impact: 4 duties │                  │  │   obligations, 1 deadline           │
+│   dismissed …    │ quote (FMP EOD)  │  │ impact: 4 duties │                  │  │   obligations, 1 deadline           │
 ├──────────────────┼──────────────────┤  ├──────────────────┴──────────────────┤  ├─────────────────────────────────────┤
 │ Screener ◆R FTS·FMP │ PowerIntell    │  │ Article panel ◆T  FTS               │  │ Approvals (2)  │ Workspace spend   │
 │ "UK banks named  │ ◆V open web ·    │  │ (follows the Reg group's article)   │  │ UK Conduct     │ today 31 cr        │
@@ -213,17 +213,19 @@ commands:    the 76 generated chart commands, each {chartId, parameters} (symbol
 agent:       none of its own before Phase 3. Studio drives the chart's tools; an unprompted note on a chart comes
              from Studio's watching agent, citing FTS (explain, never advise)
 sources:     - ChartIQ        render          model: n/a
-             - FMP            free tier today (delayed and real-time tiers wait for a provider)
+             - FMP            free end-of-day data today (no prices shown for delayed or real-time tiers)
                               bars for drawing only: never forwarded to a model
              - FTS news       markers (Phase 2)              model: yes
 entitlement: answered by the chart server per source (may see; may go to a model: raw, summary or none)
-cost shape:  per chart, per minute of use, from 0.1 cr a minute (owner, 4 Dec): four charts cost four times one.
+cost shape:  per chart, per minute of use, from 0.1 cr a minute (owner, 4 Dec): four charts cost four times one,
+             each chart metering its own minutes even when linked; plus 1 cr each time the assistant reads
+             data out of the chart (owner's figure, adjustable in admin pricing).
              News markers and explain move are Studio's own endpoints, charged once. Estimate on each tool
              definition, receipt on each tool result, both drawn by the host. Underneath, the data lease (one
              per link group, one per unlinked chart) is billing plumbing, not a price the user sees.
 states:      live · following… · asleep (hidden; meter stopped) · Paused: tap to resume (untouched 8 hours;
-             no charge, no data) · Paused at your daily chart cap (link to the setting) · Simulated live
-             (dev and demos; labelled on the chart, never mistakable for market data)
+             no charge, no data; provisional: counted from the last touch) · Paused at your daily chart cap (link
+             to the setting) · Simulated live (undecided; if shown, labelled on the chart and on exports)
 live limit:  N live charts per user across sessions; hidden charts sleep (host calls chart_visibility, stops the
              data refresh, tears the frame down); the host keeps the shared MCP session alive while all are asleep
 layout:      the frame cannot keep it (opaque sandbox); Studio saves chartstate. Read works; one-call restore is
@@ -297,13 +299,13 @@ What the host (Studio) brokers, so widgets never talk to each other directly:
 | Studio | **Today** (brief, watches, blind spots, waiting on you) | — | article, scope | FTS |
 | Studio | **Watch feed** | scope | article | FTS |
 | Studio | **News** (live FTS stream for the context) | symbol→entity, entity, scope, window | article | FTS |
-| Studio | **Entity** (key players, tone, quote) | symbol, entity | entity, symbol | FTS · FMP free tier |
+| Studio | **Entity** (key players, tone, quote) | symbol, entity | entity, symbol | FTS · FMP free end-of-day |
 | Studio | **Article panel** | article | entity | FTS |
-| Studio | **Screener** (natural language in, table out) | scope, window | symbol, entity | FTS · FMP free tier |
+| Studio | **Screener** (natural language in, table out) | scope, window | symbol, entity | FTS · FMP free end-of-day |
 | Studio | **Alerts** (price, news, regulatory; silent unless triggered) | symbol, entity, regulation | article, symbol | FTS · FMP |
 | Studio | **Regulatory calendar** (add-on) | scope (jurisdiction, agency), regulation | regulation, article | FTS · Reg add-on |
 | Studio | **Notebook**, **Brief**, **Newsletter draft**, **Video / Audio**, **Run record**, **Usage & balance**, **House notes**, **Approvals** | notebook: scope | article | FTS |
-| ChartIQ (lower tier) | **Chart**, **Compare**, **Studies**; news markers and "why did it move?" in Phase 2 | symbol, window, range (by tool call) | nothing today (host owns the picker); Phase 2: marker → article | ChartIQ · FMP free tier · FTS (markers) |
+| ChartIQ (lower tier) | **Chart**, **Compare**, **Studies**; news markers and "why did it move?" in Phase 2 | symbol, window, range (by tool call) | nothing today (host owns the picker); Phase 2: marker → article | ChartIQ · FMP free end-of-day · FTS (markers) |
 | App | **RegEventAnalyzer** | regulation, jurisdiction, entity | regulation, article | app · FTS |
 | App | **PowerIntell** | topic (maps from entity) | — | **open web · not FTS** (grey) |
 | App | **Waypoint Guide** (help on the terminal itself) | the focused widget | — | Waypoint guides |
@@ -596,7 +598,7 @@ sight in Settings › Spending, linked from the chart when it pauses.
 ```
 **The chart on phone is not a March requirement** (SD lead's call, 3 Dec; owner decision 8): the retail opening on a
 phone is, and the desktop chart is. Until the chart's phone sizing is measured (its minimum is 375 × 340 and its height
-is fixed today), the phone's chart card shows the symbol, the last price (FMP free tier) and the news markers as a list, with
+is fixed today), the phone's chart card shows the symbol, the last price (FMP free end-of-day) and the news markers as a list, with
 "Open the chart on desktop"; the swipeable chart arrives when ChartIQ's phone posture is measured.
 
 **Phone is a serious surface:** the Line is the home screen; widgets are cards above it, one at a time, swipeable;
@@ -615,13 +617,13 @@ as a strip so "the chart and the news follow each other" is visible on a small s
 
 ### 6.1 Entitlement badges, per widget
 
-Every widget's header carries **source badges**: `FTS` · `ChartIQ` · `FMP free` (free tier today) · `Simulated live` ·
+Every widget's header carries **source badges**: `FTS` · `ChartIQ` · `FMP EOD` (free end-of-day data today) · `Simulated live` ·
 `EOD` · `open web` (grey) ·
 `Client feed` · `Reg add-on`. Tapping one shows: what the source is, the user's permission for it, and **whether its
 data may be sent to a model** (a licence question as much as a privacy one: many market-data licences restrict use in
 models). If a widget's data may not go to a model, the agent says "I can see this widget is open but I'm not permitted
 to read its values" and works around it. The scope chip and **What I used** list vendors, not just the FTS scope:
-"Answering from: Coinbase · 30 days · FTS news + FMP free-tier prices". Permission is per user per source, set by the org
+"Answering from: Coinbase · 30 days · FTS news + FMP end-of-day prices". Permission is per user per source, set by the org
 admin on team plans. **The badge is drawn by Studio from the widget's server's answer, never by the app's frame** (an app
 cannot be trusted to answer for itself). The chart server already holds, per provider, whether data may go to a model
 (raw, summary or none) and the user's data tier; its quote bars are for drawing only and Studio never forwards them to a
@@ -645,22 +647,34 @@ model. TVEyes answers the same question for transcripts.
   system of record for the balance. Above 25 cr Studio asks first, as everywhere.
 - **What a chart costs: a meter per chart (owner's price, 4 Dec).** Each chart is charged **per minute of use, from
   0.1 cr a minute**; four charts cost four times one, because multiple charts are where the value is. The design counts
-  a minute of use as a minute the chart is live on a screen (to confirm with CQ-T0). The meter shows **on the chart**
-  ("0.1 cr/min · 42 min today · 4.2 cr") and is **summed on the desk bar** ("charts 3 live · 0.3 cr/min · today 11 cr");
-  the receipt line in the record is per chart per hour. A symbol change, scrolling back or a jump in time costs nothing
-  extra to the user under this price; Studio's own news markers and "why did it move?" are charged as Studio's.
+  a minute of use as a minute the chart is live on a screen. **Each chart meters its own minutes, even when linked**
+  (CQ-T0 confirmed, 4 Dec). The meter shows **on the chart** ("0.1 cr/min · 42 min today · 4.2 cr") and is **summed on
+  the desk bar** in tenths ("charts 3 live · 0.3 cr/min · today 11.4 cr"); the receipt line in the record is per chart
+  per hour. A symbol change, scrolling back or a jump in time costs nothing extra under this price.
+- **The one other chart charge: 1 cr each time the assistant reads data out of a chart** (the owner's figure,
+  adjustable in admin pricing). It is the faster way to spend, so it sits **next to the meter** ("reads: 1 cr each · 3
+  today") and is **named in the cost card** for "why did it move?" and any agent command that reads the chart ("Why did
+  it move? · 1 cr chart read + ≈ 3 cr Studio's explanation"). Commands that only drive the chart (symbol, range, study)
+  read nothing and cost nothing extra.
+- **Whole credits on the balance.** Account credits are whole numbers: chart fractions add up across the day and round
+  up once (under 1 cr per user per day). So the desk bar may show tenths, while the balance pill moves in whole
+  credits; the spend sheet says so in one line.
 - **Two pauses the user sees, both drawn on the chart:**
   - **Paused: tap to resume.** A chart nobody has touched for **8 hours** pauses: no charge, no data, its last picture
-    dimmed under the line. One tap resumes it and restarts the meter.
+    dimmed under the line. One tap resumes it and restarts the meter. *Provisional:* the 8 hours count from the user's
+    last touch of that chart (the alternative is "since opened"); the owner has not confirmed which.
   - **Paused at your daily chart cap.** The cap is **the user's setting, default 100 cr a day**, changeable within the
     plan. At the cap every chart pauses with "Paused: today's chart cap (100 cr) reached · Change the cap"; the link opens
     the setting. Nothing resumes on its own until the cap is raised or the day turns. On team plans the approver can set a
-    ceiling the member's cap cannot pass.
-- **Simulated live,** for dev and demos (being designed by ChartIQ): the chart moves on invented ticks under a fixed
-  "Simulated live · not market data" badge on the chart and in its source sheet; the agent never cites it, and
+    ceiling the member's cap cannot pass. *Provisional:* the cap's limits (lowest, highest per plan, the org ceiling,
+    and the day turning at midnight UTC) are not yet confirmed by the owner. In the pilot, charging is recorded only and
+    the cap acts only once real charging is on; the 8-hour and off-screen pauses work from the start.
+- **Simulated live (undecided;** ChartIQ recommends dev and demos only): if shown, the chart moves on invented ticks
+  **from made-up price levels, not the real last price**, under a fixed "Simulated live · not market data" badge on the
+  chart and in its source sheet, and **the label stays on exports and saved charts**; the agent never cites it, and
   "why did it move?" is refused on it.
-- **Data tier today:** FMP's **free tier**; delayed and real-time tiers wait for a provider (owner decision 3). The source
-  badge says "FMP free" until then.
+- **Data tier today:** **free end-of-day data** (FMP, at 0 cr). Delayed and real-time tiers wait for a provider (owner
+  decision 3), and **no prices are shown for them** anywhere until they exist. The source badge says "FMP EOD".
 - **Still N live charts per user,** across sessions and windows: a 9th is refused until one closes, and a closed chart
   frees its slot up to 30 seconds late, so the desk counts its own and says "a slot frees shortly" rather than refusing.
 - **Hidden charts sleep; closed charts are torn down.** A chart on a desk that is not on a screen is put to sleep: Studio
@@ -673,9 +687,9 @@ model. TVEyes answers the same question for transcripts.
   per-minute price before it opens. Nothing else starts paid data.
 - **Underneath: the data lease.** The chart server still holds one data lease per link group (keyed by user and group,
   membership confirmed by the server, 30 minutes hard, a set number of charts, never above 8) and one per unlinked chart;
-  renewal is a new authorisation. Under per-minute pricing this is plumbing: Studio renews a lease without asking while
-  the daily cap has room, shows nothing on the group chip, and logs renewals in the run record. *Design call, to confirm
-  with CQ-T0 that renewal carries no charge beyond the per-minute meter.*
+  renewal is a new authorisation. Under per-minute pricing this is plumbing (credits held ahead with Studio, 10 minutes
+  at a time): **renewal costs the user nothing** (CQ-T0 confirmed, 4 Dec), so Studio renews without asking while the
+  daily cap has room, shows nothing on the group chip, and logs renewals in the run record.
 
 ### 6.3 The run record across agents
 
@@ -706,7 +720,7 @@ desk; team-visible on team plans.
 | Team | team workspaces, shared desks, approver role, budgets | Team plans |
 | v1 API, keys, SDK, MCP | Connect and extend; names unchanged; the widget contract is public so partners can build widgets | every plan |
 | Apps (Apollo, Apollo Pro, RegLens Pro, PowerIntell) | **external widgets** with their own agents where they have one | tier gates |
-| Market data (entity brief today) | **Entity** and **Chart** widgets; FMP free tier at launch | as today |
+| Market data (entity brief today) | **Entity** and **Chart** widgets; FMP free end-of-day at launch | as today |
 
 ---
 
@@ -752,7 +766,7 @@ the host requirements.
 1. **D3 (Pinned and passing) as the direction**, replacing B as the opening posture?
 2. **Execution:** never in Studio (recommended), or an external broker widget under its own permissions later?
 3. **Delayed and real-time market data tiers** and their provider (ChartIQ project proposes one later); until then the
-   chart runs on FMP's free tier and says so.
+   chart runs on free end-of-day data and says so, with no prices shown for the tiers to come.
 4. **Seat or credits for institutions:** a per-seat contract with entitlements (Bloomberg's model) beside pay-as-you-go
    credits for retail?
 5. **Third-party MCP Apps:** which the org admin may allow, and who reviews them (Studio as a host carries their risk).
@@ -771,8 +785,12 @@ the host requirements.
   lease-shaped figures (open charge, per-pull charge) and open decision 11.
 - **Daily chart cap:** a user setting, default **100 cr**, changeable within the plan; at the cap charts pause with a link
   to the setting.
-- **Idle pause:** a chart untouched for 8 hours pauses ("Paused: tap to resume"; no charge, no data).
-- **Data today:** FMP free tier; N live charts per user unchanged; a labelled simulated-live mode for dev and demos.
+- **Chart read charge:** 1 cr each time the assistant reads data out of a chart, adjustable in admin pricing.
+- **Idle pause:** a chart untouched for 8 hours pauses ("Paused: tap to resume"; no charge, no data). *Provisional:*
+  counted from the last touch.
+- **Daily cap limits** *(provisional)*: lowest, highest per plan, org ceiling, day boundary at midnight UTC.
+- **Data today:** free end-of-day data (FMP, 0 cr); N live charts per user unchanged. **Simulated live is undecided**
+  (recommendation: dev and demos only).
 
 ## 9. Risks and what D gives up
 
