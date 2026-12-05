@@ -112,8 +112,9 @@ property (nothing moves under you) survives as the pinned rule.
 **A second, smaller axis: where the thread lives.** *Thread-centred* (the Line is the frame, widgets hang off it) or
 *widgets-centred* (the Line is one widget among many). D3 answers **both, by posture**: the Line is **docked** at the
 bottom of every window as the command line (always there, one line high, Bloomberg's command bar), it **expands** into a
-thread column on the focused window, it **floats** as a palette on a hotkey, and it can be **pinned as a widget** so an
-institutional user can give it a monitor of its own. It is one session in all four postures (SD-3 pattern 12).
+thread column on the focused window, it **floats** as a palette on a hotkey, and on any one window it can become **a
+widget** (resized, moved and pinned like the rest), so an institutional user can give it a monitor of its own. It is one
+session in all four postures (SD-3 pattern 12); the widget posture is chosen per window (§3.1).
 
 The rest of this page describes D3.
 
@@ -157,7 +158,7 @@ exportable record. An **unbound desk** is just a layout ("Markets", "My morning"
 └──────────────────┴──────────────────┘  └─────────────────────────────────────┘  │ Research plan  │ Reg 9 PI 0 Guide 0 │
  ◆V violet group: COIN   ◆R rose: screen     ◆T teal group: FCA AI statement (regulation)│ ≈ 140 cr ▸     │ cap 120/day        │
                                                                                      └─────────────────────────────────────┘
- every window has the docked Line at its foot unless the Line is pinned as a widget on that window
+ every window has the docked Line at its foot; where the Line is a widget (window 3), that dock shrinks to a thin handle
 
  charts: 1 live of 8 (the chart server's cap per user, across sessions and windows) · each 0.1 cr a minute of use
  desk "Crypto" (flipped away on monitor 1): Chart BTC · Chart ETH  ── asleep: data paused, slow poll (20 s),  
@@ -305,7 +306,7 @@ What the host (Studio) brokers, so widgets never talk to each other directly:
 | Studio | **Alerts** (price, news, regulatory; silent unless triggered) | symbol, entity, regulation | article, symbol | FTS · FMP |
 | Studio | **Regulatory calendar** (add-on) | scope (jurisdiction, agency), regulation | regulation, article | FTS · Reg add-on |
 | Studio | **Notebook**, **Brief**, **Newsletter draft**, **Video / Audio**, **Run record**, **Usage & balance**, **House notes**, **Approvals** | notebook: scope | article | FTS |
-| ChartIQ (lower tier) | **Chart**, **Compare**, **Studies**; news markers and "why did it move?" in Phase 2 | symbol, window, range (by tool call) | nothing today (host owns the picker); Phase 2: marker → article | ChartIQ · FMP free end-of-day · FTS (markers) |
+| ChartIQ (lower tier) | **Chart**, **Compare**, **Studies**; news markers and "why did it move?" in Phase 2. The technical-analysis desk (§4.5) uses four of the forms the server can drive (CQ-T0 §18): trend with studies and drawings, point and figure, relative performance, intraday Heikin-Ashi with VWAP | symbol, window, range (by tool call); point and figure and the intraday tape follow the symbol only | nothing today (host owns the picker); Phase 2: marker → article | ChartIQ · FMP free end-of-day · FTS (markers) |
 | App | **RegEventAnalyzer** | regulation, jurisdiction, entity | regulation, article | app · FTS |
 | App | **PowerIntell** | topic (maps from entity) | — | **open web · not FTS** (grey) |
 | App | **Waypoint Guide** (help on the terminal itself) | the focused widget | — | Waypoint guides |
@@ -338,7 +339,7 @@ needs and who can grant it; it is never hidden.
 │ [ ask, @agent, or a mnemonic…                     →◆V COIN ⏎ ] │   │ [ chart meta with fca markers      ⏎] │
 └───────────────────────────────────────────────────────────────┘   │ Suggestions: why · n meta · w ukc     │
                                                                     └──────────────────────────────────────┘
- EXPANDED (right column on the focused window)          PINNED AS A WIDGET (a monitor of its own)
+ EXPANDED (right column on the focused window)          AS A WIDGET (per window; resized, moved, pinned)
 ┌ on the line: ◉Studio ◉Chart ◉Reg ◌PowerIntell ◉Guide ┐  same session, full height, with the activity
 │ 07:00 Studio   Morning … (Today card)                │  log filter: [all] [mine] [agents] [unprompted]
 │ 07:02 Reg      FCA statement: 4 obligations …        │
@@ -349,6 +350,16 @@ needs and who can grant it; it is never hidden.
 │ [ ask …                                    →◆V ⏎ ]   │
 └───────────────────────────────────────────────────────┘
 ```
+
+**Why the dock exists, and why the widget posture is per window (owner, 5 Dec).** On a workspace of several windows the
+dock is the one-line handle present on every window, while the full thread lives in one place. A Line widget on every
+window would be N copies of one conversation. So **As widget** (beside Dock and Float) turns the Line into a grid widget
+on *that window only*: it moves, resizes and is pinned like any other widget, and the window's bottom dock shrinks to a
+thin handle ("The Line is a widget on this window · Back to the dock · Float"). Every other window keeps its full dock,
+and typing there lands in the same thread. The user can also drag the dock's grip onto the grid to place the widget
+where it drops; "Back to the dock" or the widget's ✕ returns it. The composer moves into the widget, so a window never
+has two input lines. The dock stays the default. The phone has no widget posture: there the Line is the home screen.
+Choosing the posture is a layout change, so it goes in the run record like any other.
 
 **Reachable from outside Studio**, as Grok is from outside its app: the same agents answer through Studio's MCP
 connector in Claude or ChatGPT, alerts arrive as push or email with a reply that lands in the Line, and approvals can be
@@ -557,7 +568,37 @@ widget under its own permissions; that is an owner decision (§8), not a default
 | Hand-offs between agents | when asked | when the next step is obvious, shown as a line | + offers cross-agent follow-ups |
 | **Never at any setting** | the foundations §5 gates: send to people, publish or share outside the org, spend over the hard ceiling, new recurring spend, delete, open web when the org has it off; **plus** move or close a pinned widget, change a shared desk's layout or watch, place or suggest a trade | | |
 
----
+### 4.5 "Build me a technical analysis desk for Coinbase" (shown as a scene, owner 5 Dec; chart set from CQ-T0 §18)
+
+The agent proposes a passing desk: ChartIQ's pick of four charts of one name, plus Entity and News. Nothing opens and
+no meter starts until the user keeps it.
+
+| Chart | What it shows | Follows on the link group |
+|---|---|---|
+| A. Trend | daily candles over 1 year; 50- and 200-day moving averages and Bollinger Bands on price; volume underlay; RSI and MACD panels; one trend line and one horizontal support line drawn by the agent | symbol and window (shared with C) |
+| B. Point and figure | X and O columns, 3-box reversal, library default box (Renko is the alternative if X-and-O reads as too unfamiliar) | **symbol only**: a column is a price move, not a day, so it shows the cannot-follow strip for window and crosshair; no comparison lines on it |
+| C. Relative performance | 1-year line: the name against its sector fund, the index and two peers, as percent-comparison lines | symbol and window (shared with A); the axis is percent, so none of A's price drawings or overlays go on it |
+| D. Intraday tape | 30-minute Heikin-Ashi over two weeks with VWAP (resetting each session) and a volume profile | symbol only; it keeps its own days-or-weeks window, because VWAP is intraday and a year of 30-minute bars is heavy |
+
+Spare: a weekly Ichimoku cloud over five years. Not on offer because the agent cannot reach them: market depth and
+order book (needs level 2), seasonality, Fibonacci and other advanced drawings.
+
+**A new link group for the desk.** The four go on a new group, ◆M Magenta, so the desk's one-year window does not change
+the Markets chart on ◆V. The Line's target moves to ◆M once the desk is built.
+
+**Built one step at a time.** A ChartIQ open takes only a symbol and a date range; type, bar size, studies, comparison
+series and drawings are follow-up commands, one at a time per chart. Keeping the desk runs four opens and 17 commands,
+and the status line shows each step ("chart 1 of 4: adding RSI…"). Commands that only change a chart cost nothing beyond
+its minute.
+
+**Cost and data.** The proposal card is drawn by Studio. It shows four 0.1 cr/min meters (0.4 cr a minute for the desk
+while on screen, about 24 cr an hour, summed on the desk bar), 1 cr for each agent read of chart data, what the daily
+chart cap buys (100 cr is about 4 hours of this desk), and the live count after keeping it ("5 of 8"). Over 8, the extra
+charts open asleep. Data is end-of-day and delayed: nothing is live and there is no order book. Each comparison symbol and
+each two-symbol study loads that symbol's history against an hourly allowance of 50,000 bars per user; the four charts
+fit comfortably, but five years of 30-minute bars on one chart would use most of it. **Keep this desk** pins it as a new
+window; **Not now** opens nothing. Studio describes what the charts show; it does not call trades. In the mockup the four
+are Canvas stand-ins, labelled as such, with invented prices, volumes, sector fund, index and missing peers.
 
 ## 5. Two users, one product
 
@@ -815,4 +856,4 @@ the host requirements.
 
 ---
 
-**Mockup (private artifact, 3 Dec 2026):** https://claude.ai/artifact/9L5jeg61F1oYBREBwiAJt1 · source in `mockup/` · open "Walk a scene" for the morning, the event, the hand-off and every daily job.
+**Mockup (private artifact, 3 Dec 2026):** https://claude.ai/artifact/9L5jeg61F1oYBREBwiAJt1 · source in `mockup/` · open "Walk a scene" for the morning, the event, the hand-off, building a desk, the technical-analysis desk, the Line as a widget and every daily job.

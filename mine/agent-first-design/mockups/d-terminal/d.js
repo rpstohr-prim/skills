@@ -28,7 +28,8 @@
     you: { name: "You", sub: "", mark: "Y" }
   };
   const ADDR = { studio: "studio", chart: "chart", reg: "reg", rea: "reg", pi: "pi", powerintell: "pi", guide: "guide", waypoint: "guide" };
-  const LINKS = { V: "Violet", T: "Teal", R: "Rose" };
+  const LINKS = { V: "Violet", T: "Teal", R: "Rose", M: "Magenta" };
+  const LK = () => Object.keys(LINKS).filter((g) => groups && groups[g]);
 
   /* ---------------------------------------------------------------- invented prices (stand-in for FMP delayed) */
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -63,8 +64,8 @@
     });
     return SER[sym];
   }
-  const WINN = { "7d": 5, "30d": 22, "90d": 66 };
-  const sliceWin = (sym, win) => { const s = series(sym); return s.slice(Math.max(0, s.length - (WINN[win] || 22))); };
+  const WINN = { "7d": 5, "30d": 22, "90d": 66, "6m": 126, "1y": 252 };
+  const sliceWin = (sym, win) => { const s = (WINN[win] || 22) > 66 ? longSeries(sym) : series(sym); return s.slice(Math.max(0, s.length - (WINN[win] || 22))); };
   const money = (I, v) => I.cur === "p" ? `${v.toFixed(1)}p` : `$${v.toFixed(2)}`;
 
   /* ---------------------------------------------------------------- widget catalogue (one contract) */
@@ -129,7 +130,7 @@
   const ctxOf = (w) => (w.link ? groups[w.link] : w.ctx) || {};
   const hasType = (t) => win().widgets.some((w) => w.type === t);
   const findW = (t, any) => (any ? allWidgets() : win().widgets).find((w) => w.type === t);
-  const ctxLabel = (g) => { const c = groups[g]; return g === "V" ? `${c.symbol || c.entity} · ${c.window}` : g === "T" ? (c.regulation || c.entity || "—").replace("FCA statement on ", "FCA · ") : (c.symbol || c.scope || "—"); };
+  const ctxLabel = (g) => { const c = groups[g]; if (!c) return "—"; return g === "V" || g === "M" ? `${c.symbol || c.entity} · ${c.window}` : g === "T" ? (c.regulation || c.entity || "—").replace("FCA statement on ", "FCA · ") : (c.symbol || c.scope || "—"); };
 
   /* ---------------------------------------------------------------- the Line (one log element, moved between postures) */
   const logEl = h("div", { class: "log", role: "log", "aria-live": "polite" });
@@ -205,10 +206,11 @@
   /* ---------------------------------------------------------------- context bus and links */
   function followInfo(w) {
     const t = TYPES[w.type]; if (!w.link || !(t.kind === "app" || t.kind === "chartiq")) return null;
-    const c = groups[w.link], f = t.follows, mapped = [], cannot = [];
+    const c = groups[w.link], f = w.follows || t.follows, mapped = [], cannot = []; if (!c) return null;
     if (c.symbol && !f.includes("symbol")) { if (f.includes("entity")) mapped.push(`following as entity ${symInfo(c.symbol).name}`); else if (f.includes("topic")) mapped.push(`following “${symInfo(c.symbol).name}” as a topic`); else cannot.push("symbol"); }
     else if (c.entity && !f.includes("entity") && !f.includes("symbol")) { if (f.includes("topic")) mapped.push(`following “${c.entity}” as a topic`); else cannot.push("entity"); }
     ["window", "regulation", "article"].forEach((k) => { if (c[k] && !f.includes(k)) cannot.push(k); });
+    if (w.variant === "pnf") cannot.push("crosshair");
     return mapped.length || cannot.length ? { mapped, cannot, takes: f.join(", ") } : null;
   }
   function setCtx(g, patch, by, o) {
@@ -220,8 +222,8 @@
     const aff = allWidgets().filter((w) => w.link === g);
     aff.forEach((w) => { if (symChanged) w.sel = null; if (symChanged && w.type === "chart") { w.following = true; setTimeout(() => { w.following = false; refreshWidget(w); }, 1800); } refreshWidget(w, true); });
     if (!o.quiet && !o.remote) {
-      const names = aff.filter((w) => !followInfo(w)).map((w) => TYPES[w.type].title);
-      const part = aff.filter((w) => followInfo(w)).map((w) => `${TYPES[w.type].title} (${followInfo(w).mapped[0] || "can't follow " + followInfo(w).cannot.join(", ")})`);
+      const names = aff.filter((w) => !followInfo(w)).map((w) => w.title || TYPES[w.type].title);
+      const part = aff.filter((w) => followInfo(w)).map((w) => `${w.title || TYPES[w.type].title} (${followInfo(w).mapped[0] || "can't follow " + followInfo(w).cannot.join(", ")})`);
       const stay = win().widgets.filter((w) => w.link !== g && TYPES[w.type].follows.length).map((w) => TYPES[w.type].title);
       act(by === "you" ? "you" : by, `set <b>◆${g} ${ctxLabel(g)}</b> · followed: ${names.join(", ") || "none on this desk"}${part.length ? " · partly: " + part.join(", ") : ""}${stay.length ? " · stayed put: " + stay.slice(0, 3).join(", ") : ""}${symChanged ? " · 1 cr (Studio markers; the chart's meter covers the rest)" : ""}`);
       if (symChanged) charge("studio", 1);
@@ -251,14 +253,14 @@
     const el = h("article", { class: "w" + (passing ? " passing" : "") + (w.link ? " lk-" + w.link : ""), "data-wid": w.id, "aria-label": t.title });
     if (!passing && !isPh) el.style.gridArea = `${w.y + 1} / ${w.x + 1} / span ${w.h} / span ${w.w}`;
     const lk = h("button", { class: "lk", title: w.link ? `Linked: ${LINKS[w.link]}. Click to change` : "Not linked. Click to link", "aria-label": "Link group" }, w.link || "·");
-    lk.onclick = (e) => { e.stopPropagation(); Studio.menu(lk, [...Object.keys(LINKS).map((g) => ({ label: `◆${g} ${LINKS[g]}`, hint: ctxLabel(g), fn: () => setLink(w, g) })), { label: "No link", hint: "stands alone", fn: () => setLink(w, null) }]); };
-    const title = w.type === "doc" ? w.title : t.title;
+    lk.onclick = (e) => { e.stopPropagation(); Studio.menu(lk, [...LK().map((g) => ({ label: `◆${g} ${LINKS[g]}`, hint: ctxLabel(g), fn: () => setLink(w, g) })), { label: "No link", hint: "stands alone", fn: () => setLink(w, null) }]); };
+    const title = w.title || t.title;
     const sub = subFor(w, c);
     const hd = h("header", { class: "wh" }, t.follows.length || w.type === "doc" ? lk : null, h("b", null, title), h("span", { class: "sub" }, sub), h("span", { class: "badges" }, (w.type === "doc" ? ["FTS"] : t.src).map(badge)),
       passing ? null : h("button", { class: "ib", title: "Close widget", "aria-label": "Close widget", onclick: (e) => { e.stopPropagation(); closeWidget(w); } }, "✕"));
     el.append(hd);
     const fi = followInfo(w);
-    if (fi) el.append(h("div", { class: "cf" }, fi.mapped.length ? h("b", null, fi.mapped.join(" · ")) : null, fi.cannot.length ? h("span", null, `Not following: ${fi.cannot.join(", ")} · this app takes ${fi.takes}`) : null, h("button", { class: "btn small ghost", onclick: () => setLink(w, null) }, "Unlink")));
+    if (fi) el.append(h("div", { class: "cf" }, fi.mapped.length ? h("b", null, fi.mapped.join(" · ")) : null, fi.cannot.length ? h("span", null, w.variant && VARIANTS[w.variant].why ? `Not following: ${fi.cannot.join(", ")} · ${VARIANTS[w.variant].why}` : `Not following: ${fi.cannot.join(", ")} · this app takes ${fi.takes}`) : null, h("button", { class: "btn small ghost", onclick: () => setLink(w, null) }, "Unlink")));
     if (passing) el.append(h("div", { class: "why" }, "Why it's here: " + (w.why || "opened by Studio")));
     const body = h("div", { class: "wb" }); el.append(body);
     try { (RENDER[w.type] || RENDER.doc)(w, c, body, el); } catch (err) { body.textContent = "Widget failed to draw in the mockup."; }
@@ -280,7 +282,7 @@
   }
   function subFor(w, c) {
     switch (w.type) {
-      case "chart": return `${(c.symbol || "COIN")} · ${c.window || "30d"}`;
+      case "chart": return w.variant === "pnf" ? `${(c.symbol || "COIN")} · 3-box reversal` : w.variant === "tape" ? `${(c.symbol || "COIN")} · 30 min · ${w.iwin || "2w"}` : `${(c.symbol || "COIN")} · ${c.window || "30d"}`;
       case "news": return c.symbol ? symInfo(c.symbol).name : (c.entity || c.scope || "");
       case "entity": return c.symbol ? symInfo(c.symbol).name : (c.entity || "");
       case "screener": return c.scope || "";
@@ -305,7 +307,7 @@
   function refreshLive() {
     renderHeader();
     ["spend", "record", "approvals"].forEach((t) => win().widgets.filter((w) => w.type === t).forEach((w) => refreshWidget(w)));
-    const ds = $(".dspend", $("#deskbar")); if (ds) ds.replaceWith(deskSpend());
+    const ds = $(".dspend:not(.chartsum)", $("#deskbar")); if (ds) ds.replaceWith(deskSpend());
   }
 
   let chartCap = 100;
@@ -323,11 +325,164 @@
       h("p", { class: "muted", style: "margin:0;font-size:12px" }, "Settings › Spending. On team plans the approver can set a ceiling your cap cannot pass. The owner set the default at 100 cr (4 Dec).")]);
   }
   setInterval(() => { if (!WSS) return; liveCharts().forEach((w) => { w.mins = (w.mins || 0) + 1; const el = app.querySelector(`[data-wid="${w.id}"] .meterchip`); if (el) el.textContent = meterText(w); }); const cs = $(".chartsum", $("#deskbar")); if (cs) cs.replaceWith(chartSum()); }, 60000);
+
+  /* technical-analysis desk: ChartIQ's pick of four (CQ-T0 §18, 5 Dec). Canvas stand-ins; prices and volumes INVENTED */
+  const VARIANTS = {
+    trend: { title: "Chart · trend", label: "Daily candles, MA 50/200, Bollinger, volume, RSI, MACD, trend + support lines", follows: ["symbol", "window", "article"], wins: ["90d", "6m", "1y"],
+      steps: [["candles", "open {S} · daily candles · 1 year"], ["ma50", "adding 50-day moving average"], ["ma200", "adding 200-day moving average"], ["boll", "adding Bollinger Bands"], ["vol", "adding volume underlay"], ["rsi", "adding RSI"], ["macd", "adding MACD"], ["trend", "drawing a trend line"], ["support", "drawing a support line"]] },
+    pnf: { title: "Chart · point and figure", label: "Point and figure, 3-box reversal, library default box", follows: ["symbol"], why: "a column is a price move, not a day, so it follows the symbol only",
+      steps: [["open", "open {S} · 1 year"], ["pnf", "setting type Point and Figure"]] },
+    rel: { title: "Chart · relative performance", label: "1 year, percent comparison: the name vs sector fund, index, two peers", follows: ["symbol", "window"], wins: ["90d", "6m", "1y"],
+      steps: [["line", "open {S} · line · 1 year"], ["sector", "comparing with the sector fund"], ["index", "comparing with the index"], ["p1", "comparing with peer 1"], ["p2", "comparing with peer 2"]] },
+    tape: { title: "Chart · intraday tape", label: "30-minute Heikin-Ashi, VWAP, volume profile · delayed bars, not live", follows: ["symbol"], why: "VWAP is intraday, so it keeps its own days-or-weeks window",
+      steps: [["open", "open {S} · 2 weeks"], ["m30", "setting bar size 30 minutes"], ["ha", "setting type Heikin-Ashi"], ["vwap", "adding VWAP"], ["vp", "adding volume profile"]] }
+  };
+  const LSER = {};
+  function longSeries(sym) {
+    sym = sym.toUpperCase(); if (LSER[sym]) return LSER[sym];
+    const s = series(sym), I = symInfo(sym), r = rng(seedOf(sym + "L")), pre = []; let p = s[0].o, d = new Date(s[0].d);
+    for (let i = 0; i < 400; i++) {
+      do { d = new Date(d.getTime() - 864e5); } while (d.getDay() === 0 || d.getDay() === 6);
+      const c = p, ch = (r() - 0.5) * I.vol * 1.6 + 0.0007, o = c / (1 + ch), hi = Math.max(o, c) * (1 + r() * I.vol * 0.5), lo = Math.min(o, c) * (1 - r() * I.vol * 0.5);
+      pre.unshift({ d: new Date(d), k: "L" + i, o, h: hi, l: lo, c }); p = o;
+    }
+    return (LSER[sym] = pre.concat(s));
+  }
+  const walk = (key, n, vol, drift) => { const r = rng(seedOf(key)); let v = 100; return Array.from({ length: n }, (_, i) => (i ? (v *= 1 + (r() - 0.5) * vol + drift) : v)); };
+  function intraday(sym, days) {
+    const ds = series(sym).slice(-days), out = [];
+    ds.forEach((d, di) => { const r = rng(seedOf(sym + d.k + "i")); let p = d.o; for (let j = 0; j < 13; j++) { const tgt = d.o + ((d.c - d.o) * (j + 1)) / 13, o = p, c = Math.min(d.h, Math.max(d.l, tgt + (r() - 0.5) * (d.h - d.l) * 0.5)), hi = Math.min(d.h, Math.max(o, c) + r() * (d.h - d.l) * 0.15), lo = Math.max(d.l, Math.min(o, c) - r() * (d.h - d.l) * 0.15); out.push({ day: di, o, h: hi, l: lo, c, v: 0.5 + r() + (j === 0 || j === 12 ? 1.2 : 0) }); p = c; } });
+    return out;
+  }
+  function vColors(cv) { const cs = getComputedStyle(cv), col = (v, f) => (cs.getPropertyValue(v) || "").trim() || f; return { fg: col("--fg", "#eee"), mu: col("--muted", "#999"), ln: col("--line", "#333"), up: col("--ok", "#5c8"), dn: col("--bad", "#e56"), ag: col("--agent", "#69f"), lv: col("--lv", "#a68bff"), lt: col("--lt", "#33c7b8"), lr: col("--lr", "#ff6f9c"), lm: col("--lm", "#e05ad8") }; }
+  function vCanvas(cv) { const box = cv.parentElement, Wd = Math.max(40, box.clientWidth), Ht = Math.max(40, box.clientHeight), dpr = window.devicePixelRatio || 1; cv.width = Math.round(Wd * dpr); cv.height = Math.round(Ht * dpr); const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wd, Ht); g.font = "10.5px Inter, system-ui, sans-serif"; g.textBaseline = "middle"; return { g, Wd, Ht }; }
+  const ma = (arr, n) => arr.map((_, i) => { const a = arr.slice(Math.max(0, i - n + 1), i + 1); return a.reduce((x, y) => x + y, 0) / a.length; });
+  const ema = (arr, n) => { const k = 2 / (n + 1); let e = arr[0]; return arr.map((v) => (e = v * k + e * (1 - k))); };
+  function volOf(sym, d) { const r = rng(seedOf(sym + d.k))(); return 0.6 + Math.abs(d.c - d.o) / d.o * 30 + r * 0.8; }
+  function drawVariant(cv, w, sym, win0) {
+    const { g, Wd, Ht } = vCanvas(cv), C = vColors(cv), I = symInfo(sym), has = (k) => !w.steps || w.steps.includes(k);
+    const hl = (x, y0, x2, col, wd) => { g.strokeStyle = col; g.lineWidth = wd || 1; g.beginPath(); g.moveTo(x, y0); g.lineTo(x2, y0); g.stroke(); g.lineWidth = 1; };
+    const label = (t, x, y, col) => { g.fillStyle = col || C.mu; g.textAlign = "left"; g.fillText(t, x, y); return g.measureText(t).width; };
+    const path = (arr, x, y, col, wd) => { g.strokeStyle = col; g.lineWidth = wd || 1.2; g.beginPath(); arr.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.stroke(); g.lineWidth = 1; };
+    const candles = (data, x, y, bw, alpha) => { g.globalAlpha = alpha || 1; data.forEach((d, i) => { const c = d.c >= d.o ? C.up : C.dn, xx = x(i); g.strokeStyle = c; g.beginPath(); g.moveTo(Math.round(xx) + 0.5, y(d.h)); g.lineTo(Math.round(xx) + 0.5, y(d.l)); g.stroke(); g.fillStyle = c; const t = y(Math.max(d.o, d.c)), b = y(Math.min(d.o, d.c)); g.fillRect(xx - bw / 2, t, bw, Math.max(1, b - t)); }); g.globalAlpha = 1; };
+    if (w.variant === "trend") {
+      const full = longSeries(sym), cl = full.map((d) => d.c), data = sliceWin(sym, win0), n = data.length, off = full.length - n;
+      const m50 = ma(cl, 50).slice(off), m200 = ma(cl, 200).slice(off), m20 = ma(cl, 20), sd = cl.map((_, i) => { const a = cl.slice(Math.max(0, i - 19), i + 1), m = m20[i]; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); }), bu = m20.map((m, i) => m + 2 * sd[i]).slice(off), bl = m20.map((m, i) => m - 2 * sd[i]).slice(off);
+      const L = 6, R = 50, pw = Wd - L - R, sub = has("rsi") || has("macd"), H1 = Math.round((Ht - 14) * (sub ? 0.6 : 0.95)), T1 = 6, T2 = T1 + H1 + 6, H2 = Math.round((Ht - T2 - 18) / 2), T3 = T2 + H2 + 6, H3 = Ht - T3 - 6;
+      const ext = data.map((d) => d.h).concat(data.map((d) => d.l), has("ma50") ? m50 : [], has("ma200") ? m200 : [], has("boll") ? bu.concat(bl) : []);
+      let lo = Math.min(...ext), hi = Math.max(...ext); const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+      const xw = pw / n, x = (i) => L + xw * (i + 0.5), y = (v) => T1 + ((hi - v) / (hi - lo)) * H1, bw = Math.max(1, Math.min(7, xw * 0.6));
+      [lo + (hi - lo) * 0.15, lo + (hi - lo) * 0.85].forEach((v) => { hl(L, Math.round(y(v)) + 0.5, L + pw, C.ln); label(money(I, v), L + pw + 4, y(v)); });
+      if (has("boll")) { g.fillStyle = C.lt; g.globalAlpha = 0.1; g.beginPath(); bu.forEach((v, i) => (i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); for (let i = n - 1; i >= 0; i--) g.lineTo(x(i), y(bl[i])); g.closePath(); g.fill(); g.globalAlpha = 0.6; path(bu, x, y, C.lt, 1); path(bl, x, y, C.lt, 1); g.globalAlpha = 1; }
+      if (has("vol")) { const vs = data.map((d) => volOf(sym, d)), vm = Math.max(...vs); vs.forEach((v, i) => { g.fillStyle = data[i].c >= data[i].o ? C.up : C.dn; g.globalAlpha = 0.22; const hh = (v / vm) * H1 * 0.18; g.fillRect(x(i) - bw / 2, T1 + H1 - hh, bw, hh); }); g.globalAlpha = 1; }
+      candles(data, x, y, bw);
+      if (has("ma50")) path(m50, x, y, C.lv, 1.4); if (has("ma200")) path(m200, x, y, C.lm, 1.4);
+      let lx = L + 4; [["ma50", "MA 50", C.lv], ["ma200", "MA 200", C.lm], ["boll", "Bollinger 20·2", C.lt], ["vol", "volume", C.mu]].forEach(([k, t, col]) => { if (has(k)) lx += label(t, lx, T1 + 7, col) + 10; });
+      if (has("trend")) { const hlf = Math.floor(n / 2), a = data.slice(0, hlf).reduce((m, d, i) => (d.l < data[m].l ? i : m), 0), b = hlf + data.slice(hlf).reduce((m, d, i) => (d.l < data[hlf + m].l ? i : m), 0), sl = (data[b].l - data[a].l) / Math.max(1, b - a); g.setLineDash([]); g.strokeStyle = C.ag; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x(a), y(data[a].l)); g.lineTo(x(n - 1), y(data[a].l + sl * (n - 1 - a))); g.stroke(); g.lineWidth = 1; label("trend line · drawn by Chart", x(a) + 4, y(data[a].l) + 10, C.ag); }
+      if (has("support")) { const sv = Math.min(...data.slice(-Math.min(n, 60)).map((d) => d.l)); g.setLineDash([5, 3]); hl(L, Math.round(y(sv)) + 0.5, L + pw, C.ag, 1.2); g.setLineDash([]); g.fillStyle = C.ag; g.textAlign = "left"; g.fillText("support " + money(I, sv), L + pw + 4, y(sv)); }
+      if (has("rsi")) { const ch = cl.map((v, i) => (i ? v - cl[i - 1] : 0)), up = ema(ch.map((v) => Math.max(0, v)), 14), dn = ema(ch.map((v) => Math.max(0, -v)), 14), rsi = up.map((u, i) => 100 - 100 / (1 + u / Math.max(1e-9, dn[i]))).slice(off), yr = (v) => T2 + ((100 - v) / 100) * H2; [30, 70].forEach((v) => { hl(L, Math.round(yr(v)) + 0.5, L + pw, C.ln); label(String(v), L + pw + 4, yr(v)); }); path(rsi, x, yr, C.ag, 1); label("RSI 14", L + 4, T2 + 6); }
+      if (has("macd")) { const e12 = ema(cl, 12), e26 = ema(cl, 26), macd = e12.map((v, i) => v - e26[i]), sig = ema(macd, 9), mc = macd.slice(off), sg = sig.slice(off), hs = mc.map((v, i) => v - sg[i]), mx = Math.max(...mc.map(Math.abs), ...sg.map(Math.abs), 1e-9), ym = (v) => T3 + H3 / 2 - (v / mx) * (H3 / 2); hl(L, Math.round(ym(0)) + 0.5, L + pw, C.ln); hs.forEach((v, i) => { g.fillStyle = v >= 0 ? C.up : C.dn; g.globalAlpha = 0.5; g.fillRect(x(i) - bw / 2, Math.min(ym(0), ym(v)), bw, Math.abs(ym(v) - ym(0))); g.globalAlpha = 1; }); path(mc, x, ym, C.ag, 1); path(sg, x, ym, C.lr, 1); label("MACD 12 26 9", L + 4, T3 + 6); }
+      return;
+    }
+    if (w.variant === "rel") {
+      const data = sliceWin(sym, win0), n = data.length, L = 6, R = 40, T = 20, B = 10, pw = Wd - L - R, ph = Ht - T - B, pc = (arr) => arr.map((v) => (v / arr[0] - 1) * 100);
+      const peers = Object.keys(SYM).filter((k) => k !== sym && !SYM[k].made && SYM[k].cur === I.cur).slice(0, 2);
+      const lines = [["line", sym, pc(data.map((d) => d.c)), C.lv, 2]];
+      if (has("sector")) lines.push(["sector", "Sector fund (INVENTED)", pc(walk(sym + "sector", n, 0.016, 0.0004)), C.lt, 1.3]);
+      if (has("index")) lines.push(["index", "Index (INVENTED)", pc(walk("INDEX", n, 0.01, 0.0003)), C.mu, 1.3]);
+      ["p1", "p2"].forEach((k, j) => { if (has(k)) { const ps = peers[j]; lines.push([k, ps ? ps : `Peer ${j + 1} (INVENTED)`, pc(ps ? sliceWin(ps, win0).map((d) => d.c) : walk(sym + k, n, 0.02, 0)), j ? C.lm : C.lr, 1.3]); } });
+      const all = lines.flatMap((l) => l[2]), lo = Math.min(...all) - 1, hi = Math.max(...all) + 1, x = (i) => L + (pw / Math.max(1, n - 1)) * i, y = (v) => T + ((hi - v) / (hi - lo)) * ph;
+      hl(L, Math.round(y(0)) + 0.5, L + pw, C.ln); label("0%", L + pw + 4, y(0)); label(`${hi.toFixed(0)}%`, L + pw + 4, T + 4); label(`${lo.toFixed(0)}%`, L + pw + 4, T + ph - 4);
+      lines.slice(1).concat(lines.slice(0, 1)).forEach((l) => path(l[2], x, y, l[3], l[4]));
+      let lx = L + 4, ly = 8; lines.forEach((l) => { const t = `${l[1]} ${(l[2][n - 1] >= 0 ? "+" : "")}${l[2][n - 1].toFixed(1)}%`; g.font = "10.5px Inter, system-ui, sans-serif"; const tw = g.measureText(t).width; if (lx + tw > Wd - 4) { lx = L + 4; ly += 12; } label(t, lx, ly, l[3]); lx += tw + 12; });
+      return;
+    }
+    if (w.variant === "pnf") {
+      const cl = longSeries(sym).slice(-252).map((d) => d.c);
+      if (!has("pnf")) { const lo = Math.min(...cl), hi = Math.max(...cl), x = (i) => 6 + ((Wd - 52) / (cl.length - 1)) * i, y = (v) => 8 + ((hi - v) / (hi - lo)) * (Ht - 24); path(cl, x, y, C.mu, 1); label("opened · setting the chart type…", 8, Ht - 7); return; }
+      const rev = 3; let box, cols, q;
+      for (const pct of [0.02, 0.01, 0.005]) {
+        box = cl[cl.length - 1] * pct; cols = []; q = (v) => Math.floor(v / box); w._box = pct * 100 + "%";
+        cl.forEach((v) => {
+          if (!cols.length) { cols.push({ x: true, a: q(v), b: q(v) }); return; }
+          const c = cols[cols.length - 1];
+          if (c.x) { if (q(v) > c.b) c.b = q(v); else if (q(v) <= c.b - rev) cols.push({ x: false, a: c.b - 1, b: q(v) }); }
+          else { if (q(v) < c.b) c.b = q(v); else if (q(v) >= c.b + rev) cols.push({ x: true, a: c.b + 1, b: q(v) }); }
+        });
+        if (cols.length >= 8) break;
+      }
+      const lo = Math.min(...cols.map((c) => Math.min(c.a, c.b))), hi = Math.max(...cols.map((c) => Math.max(c.a, c.b))), rows = hi - lo + 1, L = 6, R = 50, T = 8, B = 16, cw = Math.min(16, (Wd - L - R) / Math.max(1, cols.length)), rh = Math.min(14, (Ht - T - B) / rows);
+      cols.forEach((c, i) => { const a = Math.min(c.a, c.b), b = Math.max(c.a, c.b); for (let k = a; k <= b; k++) { const cx = L + cw * (i + 0.5), cy = T + (hi - k + 0.5) * rh, s = Math.max(1.5, Math.min(cw, rh) * 0.36); g.strokeStyle = c.x ? C.up : C.dn; g.lineWidth = 1.4; g.beginPath(); if (c.x) { g.moveTo(cx - s, cy - s); g.lineTo(cx + s, cy + s); g.moveTo(cx + s, cy - s); g.lineTo(cx - s, cy + s); } else g.arc(cx, cy, s, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1; } });
+      label(money(I, hi * box), L + cw * cols.length + 6, T + rh / 2); label(money(I, lo * box), L + cw * cols.length + 6, T + (rows - 0.5) * rh);
+      label(`box ${w._box} · ${cols.length} columns from 1 year · no dates on this axis`, L + 2, Ht - 7);
+      return;
+    }
+    if (w.variant === "tape") {
+      const days = w.iwin === "1w" ? 5 : 10, L = 6, R = 50, T = 8, B = 16, ph = Ht - T - B;
+      let bars = has("m30") ? intraday(sym, days) : series(sym).slice(-days).map((d, i) => ({ day: i, o: d.o, h: d.h, l: d.l, c: d.c, v: 13 }));
+      if (has("ha") && has("m30")) { let po = bars[0].o, pc0 = bars[0].c; bars = bars.map((b) => { const c = (b.o + b.h + b.l + b.c) / 4, o = (po + pc0) / 2; po = o; pc0 = c; return Object.assign({}, b, { o, c, h: Math.max(b.h, o, c), l: Math.min(b.l, o, c) }); }); }
+      const n = bars.length, pw = (Wd - L - R) * (has("vp") ? 0.74 : 1); let lo = Math.min(...bars.map((b) => b.l)), hi = Math.max(...bars.map((b) => b.h)); const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+      const xw = pw / n, x = (i) => L + xw * (i + 0.5), y = (v) => T + ((hi - v) / (hi - lo)) * ph, bw = Math.max(1, Math.min(6, xw * 0.6));
+      bars.forEach((b, i) => { if (i && b.day !== bars[i - 1].day) { g.strokeStyle = C.ln; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x(i) - xw / 2, T); g.lineTo(x(i) - xw / 2, T + ph); g.stroke(); g.setLineDash([]); } });
+      candles(bars, x, y, bw);
+      if (has("vwap")) { let pv = 0, vv = 0, day = -1, seg = []; const flush = () => { if (seg.length > 1) { g.strokeStyle = C.lm; g.lineWidth = 1.5; g.beginPath(); seg.forEach(([i, v], k) => (k ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)))); g.stroke(); g.lineWidth = 1; } seg = []; };
+        bars.forEach((b, i) => { if (b.day !== day) { flush(); day = b.day; pv = 0; vv = 0; } const tp = (b.h + b.l + b.c) / 3; pv += tp * b.v; vv += b.v; seg.push([i, pv / vv]); }); flush(); label("VWAP (resets each session)", L + 4, T + 6, C.lm); }
+      if (has("vp")) { const bins = 18, vb = new Array(bins).fill(0); bars.forEach((b) => { const k = Math.min(bins - 1, Math.max(0, Math.floor((((b.h + b.l) / 2 - lo) / (hi - lo)) * bins))); vb[k] += b.v; }); const vmax = Math.max(...vb), x0 = L + pw + 6, vw = Wd - R - x0, bh = ph / bins, poc = vb.indexOf(vmax);
+        vb.forEach((v, k) => { g.fillStyle = k === poc ? C.lv : C.ag; g.globalAlpha = k === poc ? 0.85 : 0.35; g.fillRect(x0, T + ph - (k + 1) * bh + 1, (v / vmax) * vw, Math.max(1, bh - 2)); g.globalAlpha = 1; }); const pvv = lo + ((poc + 0.5) / bins) * (hi - lo); label("POC " + money(I, pvv), Wd - R + 2, y(pvv), C.lv); }
+      label(`${has("m30") ? "30-minute" : "daily"}${has("ha") ? " Heikin-Ashi" : ""} · ${days} sessions · delayed bars, not live (INVENTED)`, L + 2, Ht - 7);
+    }
+  }
+  function setStatusText(t) { document.querySelectorAll(".ahead .status .txt, #dock .status .txt").forEach((el) => { if (t == null) { if (el.dataset.was != null) { el.textContent = el.dataset.was; delete el.dataset.was; } } else { if (el.dataset.was == null) el.dataset.was = el.textContent; el.textContent = t; } }); }
+  function taDesk(q) {
+    const l = q.toLowerCase(), hit = Object.keys(NAMES).find((k) => l.includes(k)), sym = hit ? NAMES[hit] : (Object.keys(SYM).find((k) => l.includes(k.toLowerCase())) || "COIN"), I = symInfo(sym);
+    const charts = [["trend", 0, 0, 6, 7], ["rel", 6, 0, 6, 7], ["pnf", 0, 7, 4, 7], ["tape", 4, 7, 5, 7]], extras = [["entity", 9, 7, 3, 3], ["news", 9, 10, 3, 4]];
+    const mg = h("div", { class: "minigrid" }); charts.concat(extras).forEach(([v, x, y, ww, hh]) => { const s0 = h("span", { class: "lk-M", title: VARIANTS[v] ? VARIANTS[v].title : TYPES[v].title }, VARIANTS[v] ? VARIANTS[v].title.replace("Chart · ", "") : TYPES[v].title); s0.style.gridArea = `${y + 1} / ${x + 1} / span ${hh} / span ${ww}`; mg.append(s0); });
+    const nCmd = charts.reduce((a, [v]) => a + VARIANTS[v].steps.length - 1, 0);
+    const before = allWidgets().filter((x) => x.type === "chart").length, after = before + 4;
+    const meters = h("div", { class: "meters" }, charts.map(([v]) => h("div", { class: "spb" }, h("span", null, VARIANTS[v].title.replace("Chart · ", "")), h("span", { class: "mono muted" }, "0.1 cr/min"))));
+    const keep = h("button", { class: "btn commit" }, "Keep this desk"), no = h("button", { class: "btn ghost" }, "Not now"), prog = h("div", { class: "muted", style: "font-size:12px" });
+    const card = h("div", { class: "card need" }, h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "eyebrow" }, "Proposed desk · a preview until you keep it"), h("span", { class: "drawn" }, "Drawn by Studio")),
+      h("h3", null, `Technical analysis · ${sym}`), mg,
+      h("dl", { class: "kv" },
+        h("dt", null, "Charts"), h("dd", null, "Trend: daily candles over a year, 50- and 200-day averages, Bollinger Bands, volume, RSI and MACD, with a trend line and a support line I draw. Point and figure. Relative performance against the sector fund, the index and two peers. Intraday tape: 30-minute Heikin-Ashi over two weeks with VWAP and a volume profile. ChartIQ's pick of four; a weekly Ichimoku over five years is the spare."),
+        h("dt", null, "Links"), h("dd", null, `A new group, ◆M Magenta, so the year-long window doesn't change your Markets chart on ◆V. All four follow ${sym}. Trend and relative performance share the window. Point and figure follows the symbol only (no time axis). The tape keeps its own days-or-weeks window (VWAP is intraday).`),
+        h("dt", null, "Building"), h("dd", null, `Four opens and ${nCmd} follow-up commands, one at a time; the status line shows each step. Commands cost nothing beyond each chart's minute.`),
+        h("dt", null, "Cost"), h("dd", null, meters, h("div", null, `4 × 0.1 cr a minute = 0.4 cr a minute while on screen (≈ 24 cr an hour); each read of chart data 1 cr. At your daily chart cap of ${chartCap} cr that is about ${Math.round(chartCap / 0.4 / 60 * 10) / 10} hours. Off screen, their meters stop.`)),
+        h("dt", null, "Data"), h("dd", null, "End-of-day and delayed. Nothing live, no order book."),
+        h("dt", null, "Live charts"), h("dd", null, `${after} of 8 after this (you have ${before} open)${after > 8 ? ": over the limit, so the extra charts open asleep until you close some" : ""}`)),
+      prog, h("div", { class: "grants" }, keep, no));
+    say("studio", [h("p", { style: "margin:0" }, `Here's a technical-analysis desk for ${I.name}. It's a preview: nothing opens, and no meter starts, until you keep it. I describe what the charts show; I don't call trades.`), card]);
+    rec("studio", `proposed desk · technical analysis ${sym} (4 charts, 0.4 cr/min on screen)`, null, 0);
+    return new Promise((res) => { keep.onclick = () => res(true); no.onclick = () => res(false); }).then(async (r) => {
+      card.classList.remove("need"); card.querySelectorAll(".grants button").forEach((b) => (b.disabled = true));
+      if (!r) { card.querySelector(".eyebrow").textContent = "Not kept · nothing opened, no meter started"; rec("you", "declined the technical-analysis desk", null, 0); return; }
+      card.querySelector(".eyebrow").textContent = "Kept · building it now";
+      groups.M = { symbol: sym, entity: I.entity, topic: I.entity, window: "1y", article: null };
+      const n = ws().windows.length + 1, x0 = { n, name: `TA · ${sym}`, cap: 60, today: 0, passing: [], widgets: extras.map(([t, x, y, ww, hh]) => W(t, x, y, ww, hh, "M")) };
+      ws().windows.push(x0); rec("you", `kept desk “TA · ${sym}” on new link group ◆M`, null, 0, null, "Once"); showWin(n - 1);
+      const pause = (ms) => new Promise((ok) => setTimeout(ok, reduce ? 60 : ms));
+      for (let ci = 0; ci < charts.length; ci++) {
+        const [v, x, y, ww, hh] = charts[ci], V = VARIANTS[v], wd = W("chart", x, y, ww, hh, "M", { variant: v, title: V.title, follows: V.follows, mins: 0, steps: [], iwin: "2w" });
+        for (let si = 0; si < V.steps.length; si++) {
+          const t = `chart ${ci + 1} of 4: ${V.steps[si][1].replace("{S}", sym)}…`; setStatusText(t); prog.textContent = t;
+          if (si === 0) { x0.widgets.push(wd); renderDesk(); } wd.steps.push(V.steps[si][0]); refreshWidget(wd); await pause(si === 0 ? 650 : 420);
+        }
+        delete wd.steps; refreshWidget(wd);
+      }
+      setStatusText(null); target = "M"; renderDock(); placeLog(); prog.textContent = `Built: 4 charts, ${nCmd} commands, no charge beyond the meters.`; card.querySelector(".eyebrow").textContent = "Kept · it's your desk now";
+      renderDeskbar();
+      act("chart", `built window ${n} <b>TA · ${sym}</b> · 4 charts on ◆M · ${nCmd} commands · 0.4 cr/min while on screen`);
+    });
+  }
   const RENDER = {
     chart(w, c, body, el) {
       const sym = c.symbol || "COIN", I = symInfo(sym), win0 = c.window || "30d";
-      const seg = h("span", { class: "seg", role: "group", "aria-label": "Window" }, ["7d", "30d", "90d"].map((x) => h("button", { "aria-pressed": String(x === win0), onclick: () => w.link ? setCtx(w.link, { window: x }) : (w.ctx.window = x, refreshWidget(w)) }, x)));
+      const V0 = w.variant && VARIANTS[w.variant];
+      const seg = w.variant === "tape" ? h("span", { class: "seg", role: "group", "aria-label": "This chart's own window" }, ["1w", "2w"].map((x) => h("button", { "aria-pressed": String(x === (w.iwin || "2w")), title: "The tape keeps its own window: VWAP is intraday", onclick: () => { w.iwin = x; rec("you", `intraday tape window ${x} (no charge beyond the minute)`, "Chart", 0); refreshWidget(w); } }, x)))
+        : h("span", { class: "seg", role: "group", "aria-label": "Window" }, ((V0 && V0.wins) || ["7d", "30d", "90d"]).map((x) => h("button", { "aria-pressed": String(x === win0), onclick: () => w.link ? setCtx(w.link, { window: x }) : (w.ctx.window = x, refreshWidget(w)) }, x)));
       const why = h("button", { class: "btn small", onclick: () => whyMove(w) }, w.sel ? "Why did it move? (selection)" : "Why did it move?");
+      if (w.variant && w.variant !== "trend") why.hidden = true;
+      if (w.variant === "pnf") seg.hidden = true;
       body.style.padding = "0"; body.style.display = "flex"; body.style.flexDirection = "column"; body.style.overflow = "hidden";
       const cv = h("canvas", { "aria-label": `${sym} price chart with FTS news markers` }), tip = h("div", { class: "cvtip", hidden: true }), box = h("div", { class: "cv" }, cv, tip);
       const pick = h("button", { class: "sym pick", title: "Symbol box drawn by Studio: on the lower tier the chart does not report your own changes, so the host owns the picker" }, sym + " ▾");
@@ -346,6 +501,10 @@
         box.append(h("div", { class: "pausedbox" }, h("b", null, msg[0]), h("span", null, msg[1]), btn));
       }
       let geo = null;
+      if (w.variant) {
+        const vb = body.querySelector(".chartbar .standin:last-child"); if (vb) { vb.textContent = "stand-in · ChartIQ · " + VARIANTS[w.variant].label + " · INVENTED"; vb.title = "A Canvas stand-in for a ChartIQ chart its server can drive (CQ-T0 pick of four, 5 Dec). Data is end-of-day and delayed; prices and volumes here are invented."; }
+        const dv = () => drawVariant(cv, w, sym, win0); if (w._ro) w._ro.disconnect(); w._ro = new ResizeObserver(dv); w._ro.observe(box); return;
+      }
       const draw = () => { geo = drawChart(cv, w, sym, win0); };
       if (w._ro) w._ro.disconnect();
       w._ro = new ResizeObserver(draw); w._ro.observe(box);
@@ -535,7 +694,7 @@
   }
   function closeWidget(w) {
     const x = win(); x.widgets = x.widgets.filter((q) => q !== w); notes[w.id] && delete notes[w.id];
-    act("you", `closed <b>${TYPES[w.type].title}</b>`); rec("you", "closed", TYPES[w.type].title, 0); renderDesk();
+    act("you", `closed <b>${w.title || TYPES[w.type].title}</b>`); rec("you", "closed", w.title || TYPES[w.type].title, 0); if (w.type === "line") expanded = true; renderDesk(); if (w.type === "line") renderDock();
   }
   function nextY() { return win().widgets.reduce((m, w) => Math.max(m, w.y + w.h), 0); }
   function addWidget(type, opts) {
@@ -547,6 +706,7 @@
     win().widgets.push(w); renderDesk();
     const el = app.querySelector(`[data-wid="${w.id}"]`); if (el) { el.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); if (!reduce) el.classList.add("flash"); }
     act(opts.by || "you", `added <b>${t.title}</b> (pinned${link ? ", ◆" + link : ""})`); rec(opts.by || "you", "added widget (pinned)", t.title, 0);
+    if (type === "line") renderDock();
     return w;
   }
   function openPalette() {
@@ -599,7 +759,7 @@
     const bar = $("#deskbar"), x = win(); bar.innerHTML = "";
     bar.append(h("span", { class: "dname" }, x.name));
     if (x.bound) bar.append(h("span", { class: "bound", title: "This desk is bound to a watch: default scope, findings, members, budget and record" }, "bound to " + x.bound));
-    Object.keys(LINKS).forEach((g) => {
+    LK().forEach((g) => {
       if (wsKey === "retail" && g !== "V") return;
       const chip = h("span", { class: `lkchip lk-${g}${target === g ? " target" : ""}`, draggable: "true", title: `Drag onto a widget to link it to ${LINKS[g]}. Click to make it the Line's target.` }, h("span", { class: "sw" }, g), h("span", { class: "ctx" }, ctxLabel(g)));
       chip.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", g); e.dataTransfer.effectAllowed = "link"; });
@@ -612,6 +772,13 @@
   }
   function pageBy(d) { const ws0 = [...deskEl.querySelectorAll(":scope > .w")]; const i = Math.round(deskEl.scrollLeft / Math.max(1, deskEl.clientWidth)); const t = ws0[Math.max(0, Math.min(ws0.length - 1, i + d))]; if (t) deskEl.scrollTo({ left: t.offsetLeft - 10, behavior: reduce ? "auto" : "smooth" }); }
   deskEl.addEventListener("scroll", () => { if (!isPh) return; const n = deskEl.querySelectorAll(":scope > .w").length, i = Math.round(deskEl.scrollLeft / Math.max(1, deskEl.clientWidth)); const p = $("#pgn"); if (p) p.textContent = `${Math.min(n, i + 1)} / ${n}`; });
+  deskEl.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("text/x-line")) e.preventDefault(); });
+  deskEl.addEventListener("drop", (e) => {
+    if (![...e.dataTransfer.types].includes("text/x-line")) return; e.preventDefault(); deskEl.classList.remove("linedrop");
+    const r = deskEl.getBoundingClientRect(), cs = getComputedStyle(deskEl), gap = 8, colW = (deskEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap * 11) / 12, rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rowh")) + gap;
+    const x = Math.max(0, Math.min(6, Math.floor((e.clientX - r.left - parseFloat(cs.paddingLeft)) / (colW + gap)))), y = Math.max(0, Math.floor((e.clientY - r.top + deskEl.scrollTop - parseFloat(cs.paddingTop)) / rowH));
+    lineAsWidget(x, y);
+  });
   function renderDesk() {
     deskEl.innerHTML = "";
     const x = win();
@@ -628,7 +795,7 @@
   function placeLog() {
     const host = !isPh && app.querySelector(".linehost");
     lineCol.innerHTML = "";
-    if (host) { host.append(logEl); lineCol.classList.remove("open"); }
+    if (host) { const old = host.querySelector("form.cmd"); if (old) old.remove(); host.append(logEl, makeComposer(true)); lineCol.classList.remove("open"); }
     else {
       const open = isPh || expanded; lineCol.classList.toggle("open", open);
       if (open) {
@@ -638,21 +805,49 @@
     }
     logEl.scrollTop = logEl.scrollHeight;
   }
+  function makeComposer(inWidget) {
+    const g = groups[target] ? target : "V";
+    const tgt = h("button", { class: `tgt lk-${g}`, title: "The Line's target link group: what “show me X” changes" }, "→", h("span", { class: "sw" }, g), h("span", { class: "ctx" }, ctxLabel(g)));
+    tgt.onclick = () => Studio.menu(tgt, LK().filter((k) => wsKey === "inst" || k === "V" || k === "M").map((k) => ({ label: `◆${k} ${LINKS[k]}`, hint: ctxLabel(k), fn: () => { target = k; renderDock(); renderDeskbar(); placeLog(); } })));
+    const inp = h("input", { id: "lineInput", placeholder: isPh || inWidget ? "Ask, @agent, or a mnemonic…" : "Ask anything, address an agent (@chart, @reg, @pi, @guide), or type a mnemonic (ch coin 30d, n meta, why)…", "aria-label": "The Line: ask or command", autocomplete: "off" });
+    return h("form", { class: "cmd" + (inWidget ? " inw" : ""), onsubmit: (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; route(v); } }, h("span", { class: "prompt" }, "›"), inp, tgt, h("button", { class: "send", "aria-label": "Send" }, "↑"));
+  }
+  function lineAsWidget(x, y) {
+    if (isPh || hasType("line")) return;
+    const w = W("line", x != null ? x : 0, y != null ? y : nextY(), 6, 7, null); win().widgets.push(w);
+    renderDesk(); renderDock();
+    requestAnimationFrame(() => { const el = app.querySelector(`[data-wid="${w.id}"]`); if (el) { el.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }); if (!reduce) el.classList.add("flash"); } });
+    act("you", `put <b>the Line</b> on this desk as a widget · window ${win().n} only; other windows keep their dock`); rec("you", "the Line as a widget on this window (other windows keep the dock)", "The Line", 0);
+    const i = $("#lineInput"); if (i) i.focus({ preventScroll: true });
+  }
+  function lineToDock() {
+    const x = win(); if (!x.widgets.some((w) => w.type === "line")) return;
+    x.widgets = x.widgets.filter((w) => w.type !== "line"); expanded = true;
+    renderDesk(); renderDock(); act("you", "put <b>the Line</b> back in the dock on this window"); rec("you", "the Line back to the dock", "The Line", 0);
+  }
   function renderDock() {
     dock.innerHTML = "";
+    if (!isPh && hasType("line")) {
+      dock.classList.add("handle");
+      const host = app.querySelector(".linehost"), oldF = host && host.querySelector("form.cmd");
+      if (oldF) { const oi = oldF.querySelector("input"), v = oi.value, had = document.activeElement === oi, nf = makeComposer(true); oldF.replaceWith(nf); const ni = nf.querySelector("input"); ni.value = v; if (had) ni.focus({ preventScroll: true }); }
+      dock.append(h("div", { class: "r1" }, h("span", { class: "hgrip", "aria-hidden": "true" }, "▬"), h("span", { class: "muted" }, `The Line is a widget on this window. Other windows keep their dock; it is one conversation.`), h("span", { class: "grow" }),
+        h("button", { class: "btn small ghost", onclick: lineToDock, title: "Put the Line back in the dock on this window" }, "Back to the dock"), h("button", { class: "btn small ghost", onclick: openFloat, title: "Float the Line (hotkey `)" }, "Float `")));
+      return;
+    }
+    dock.classList.remove("handle");
     const parts = h("span", { class: "parts" }, h("span", { class: "k" }, "On the line:"), ws().agents.map((a) => h("button", { title: `${AG[a].name} · ${AG[a].sub}. Click to address`, onclick: () => { inp.value = "@" + (a === "pi" ? "pi" : a) + " "; inp.focus(); } }, h("span", { class: "mark " + a }, AG[a].mark), h("span", { class: "nm" }, AG[a].name))));
-    const hostOnDesk = !isPh && hasType("line");
-    const post = h("span", { class: "row posture", style: "gap:4px;flex:none" },
+    const hostOnDesk = false;
+    const grip = h("span", { class: "dgrip", draggable: "true", title: "Drag the Line onto the desk to make it a widget", "aria-hidden": "true" }, "⠿");
+    grip.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/x-line", "1"); e.dataTransfer.effectAllowed = "move"; deskEl.classList.add("linedrop"); });
+    grip.addEventListener("dragend", () => deskEl.classList.remove("linedrop"));
+    const post = h("span", { class: "row posture", style: "gap:4px;flex:none" }, grip,
       hostOnDesk ? null : h("button", { class: "btn small ghost", onclick: () => { expanded = !expanded; placeLog(); renderDock(); }, title: expanded ? "Dock the Line to one line" : "Expand the Line into a column" }, expanded ? "Dock" : "Expand"),
+      h("button", { class: "btn small ghost", onclick: () => lineAsWidget(), title: "Make the Line a widget on this desk: movable, resizable, pinned like the rest (this window only)" }, "As widget"),
       h("button", { class: "btn small ghost", onclick: openFloat, title: "Float the Line (hotkey `)" }, "Float `"));
     const st = h("button", { class: "status", "data-status": "", onclick: openRecord, title: "Status line: open the run record" }, h("span", { class: "dot" }), h("span", { class: "txt" }, $(".ahead .status .txt").textContent));
     dock.append(h("div", { class: "r1" }, st, !expanded && !isPh && !hostOnDesk ? h("span", { class: "preview" }, lastLine) : null, parts, post));
-    const g = groups[target] ? target : "V";
-    const tgt = h("button", { class: `tgt lk-${g}`, title: "The Line's target link group: what “show me X” changes" }, "→", h("span", { class: "sw" }, g), h("span", { class: "ctx" }, ctxLabel(g)));
-    tgt.onclick = () => Studio.menu(tgt, Object.keys(LINKS).filter((k) => wsKey === "inst" || k === "V").map((k) => ({ label: `◆${k} ${LINKS[k]}`, hint: ctxLabel(k), fn: () => { target = k; renderDock(); renderDeskbar(); } })));
-    const inp = h("input", { id: "lineInput", placeholder: isPh ? "Ask, @agent, or a mnemonic…" : "Ask anything, address an agent (@chart, @reg, @pi, @guide), or type a mnemonic (ch coin 30d, n meta, why)…", "aria-label": "The Line: ask or command", autocomplete: "off" });
-    const form = h("form", { class: "cmd", onsubmit: (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; route(v); } }, h("span", { class: "prompt" }, "›"), inp, tgt, h("button", { class: "send", "aria-label": "Send" }, "↑"));
-    dock.append(form);
+    dock.append(makeComposer(false));
   }
   function renderAll() { renderHeader(); renderDesk(); renderDock(); }
   function showWin(i) {
@@ -715,7 +910,7 @@
       h("p", { class: "muted", style: "margin:0;font-size:12.5px" }, "Permission is per user per data source, set by your org admin on team plans. The answer comes from the source's own server and Studio draws it; an app's frame never answers for itself. The scope chip and “What I used” list vendors, not just the FTS scope.")]);
   }
   $("#wsBtn").onclick = () => Studio.sheet("Workspace", [h("h3", { style: "margin:0;font-family:var(--f-disp)" }, ws().full), h("p", { class: "muted", style: "margin:0" }, ws().plan),
-    h("dl", { class: "kv" }, h("dt", null, "Windows"), h("dd", null, ws().windows.map((x) => `${x.n} ${x.name}`).join(" · ")), h("dt", null, "Link groups"), h("dd", null, Object.keys(LINKS).filter((g) => wsKey === "inst" || g === "V").map((g) => `◆${g} ${ctxLabel(g)}`).join(" · ")), h("dt", null, "Agents"), h("dd", null, ws().agents.map((a) => AG[a].name).join(" · ")),
+    h("dl", { class: "kv" }, h("dt", null, "Windows"), h("dd", null, ws().windows.map((x) => `${x.n} ${x.name}`).join(" · ")), h("dt", null, "Link groups"), h("dd", null, LK().filter((g) => wsKey === "inst" || g === "V" || g === "M").map((g) => `◆${g} ${ctxLabel(g)}`).join(" · ")), h("dt", null, "Agents"), h("dd", null, ws().agents.map((a) => AG[a].name).join(" · ")),
       h("dt", null, "Template"), h("dd", null, wsKey === "inst" ? "Published by your organisation: every analyst starts from it" : "Starter (default): Today, a chart, a watch, the Line")),
     h("div", { class: "row" }, h("button", { class: "btn", onclick: openRecord }, "Run record"), h("button", { class: "btn ghost", onclick: () => Studio.toast("Workspace exported (layout + links + settings) · mockup") }, "Export workspace"))]);
   $("#dialBtn").onclick = (e) => Studio.menu(e.currentTarget, [["Quiet", "proposes only; no margin notes"], ["Helpful", "opens in the lane; ≤ 6 notes a desk a day"], ["Proactive", "+ re-links passing widgets, proposes desk changes"]].map(([k, hint]) => ({ label: k, hint, fn: () => { dial = k; renderHeader(); renderLane(); act("you", `set the autonomy dial to <b>${k}</b> · gates never relax at any setting`); rec("you", "autonomy dial: " + k, null, 0); } })));
@@ -904,6 +1099,7 @@
     if (/^al\b|alert|tell me if|notify me if/.test(l)) return alertCard(q);
     if (/^unlink\b/.test(l)) { const w = allWidgets().find((x) => l.includes(TYPES[x.type].title.toLowerCase())); if (w) return setLink(w, null, "studio"); }
     if (/^lk\b|^link\b/.test(l)) return linkByAsking(l.replace(/^lk\b/, "link").replace(/\bent\b/, "entity"));
+    if (/technical[- ]analysis|\bta desk\b/.test(l)) return taDesk(q);
     if (/build me a desk|desk for|new desk/.test(l)) return buildDesk(q);
     if (/^(add|put|open|give me)\b/.test(l) && /(screener|calendar|news|chart|entity|article|today|watch|powerintell|regevent|record|approvals|spend|guide|house research|client|research notes)/.test(l)) return addByAsking(q);
     if ((mm = l.match(/^ch\s+([a-z.]+)(?:\s+(\d+)d)?/)) || (mm = l.match(/^(?:chart|show me|switch to|on violet,? show me)\s+([a-z.]+)(?:.*?(\d+)\s*(?:d\b|days))?/))) return chartSym(mm[1], mm[2]);
@@ -1092,6 +1288,8 @@
       await wait(900); await typeInto("@pi what is being said about Coinbase?", tok);
     },
     async build(tok) { await typeInto("build me a desk for UK bank conduct", tok); },
+    async ta(tok) { await typeInto("build me a technical analysis desk for Coinbase", tok); },
+    async linewidget() { if (isPh) { say("studio", [h("p", { style: "margin:0" }, "On a phone the Line is the home screen, so it has no widget posture.")]); return; } if (wsKey === "inst" && winIx === 2) showWin(0); lineAsWidget(); say("guide", [h("p", { style: "margin:0" }, "The Line is now a widget on this window: drag its header to move it, its corner to resize, ✕ or “Back to the dock” to return it. The other windows keep their dock, because it is one conversation; a Line widget on every window would be copies of the same thread.")]); },
     async monitor() { resetAll(true, true); runMorning(false); if (wsKey === "inst") showWin(0); say("studio", [h("p", { style: "margin:0" }, "Monitor takes 0 steps: everything on these windows was filled, linked and annotated by 07:00. Flip windows with the tabs at the top (or open window 2 in another tab).")]); },
     async chart(tok) { if (wsKey === "inst") showWin(0); await typeInto("chart META with news, 30 days", tok); },
     async why(tok) { if (wsKey === "inst") showWin(0); const cw = chartW(); if (cw) { focusId = cw.id; cw.sel = null; } await typeInto("why", tok); },
