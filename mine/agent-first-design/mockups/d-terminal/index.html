@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio Terminal mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="d.css">
+</head>
+<body>
+<div class="mockbar">
+  <span class="tag">Mockup</span>
+  <strong>Studio 2.0 · D · Terminal</strong>
+  <span class="grow"></span>
+  <label for="scenes" class="vh">Walk a scene</label>
+  <select id="scenes">
+    <option value="">Walk a scene…</option>
+    <optgroup label="Scenes">
+      <option value="morning">Morning open · 07:00</option>
+      <option value="event">Event · the FCA publishes, Meta moves</option>
+      <option value="handoff">Hand-off · Studio → Chart → Reg</option>
+      <option value="build">Build me a desk (by asking)</option>
+      <option value="ta">Build a technical-analysis desk</option>
+      <option value="linewidget">The Line as a widget</option>
+    </optgroup>
+    <optgroup label="Daily jobs, by asking">
+      <option value="monitor">Monitor</option>
+      <option value="chart">Chart a name</option>
+      <option value="why">Why did it move?</option>
+      <option value="news">News</option>
+      <option value="screen">Screen</option>
+      <option value="alert">Alert</option>
+      <option value="research">Research run</option>
+      <option value="share">Share a desk</option>
+      <option value="watch">Watch</option>
+      <option value="brief">Make · brief</option>
+      <option value="newsletter">Make · newsletter</option>
+      <option value="video">Make · video</option>
+      <option value="audio">Make · audio</option>
+      <option value="approve">Approve</option>
+      <option value="link">Link widgets by asking</option>
+      <option value="add">Add a widget by asking</option>
+    </optgroup>
+    <optgroup label="Rights and cost">
+      <option value="nomodel">A widget the agent may not read</option>
+      <option value="low">Not enough credits</option>
+      <option value="chartidle">A chart paused after 8 hours untouched</option>
+      <option value="chartcap">Charts paused at the daily chart cap</option>
+      <option value="simlive">Simulated live (dev and demo)</option>
+    </optgroup>
+  </select>
+  <span class="seg" role="group" aria-label="Workspace"><button data-ws="inst" aria-pressed="true">Institutional</button><button data-ws="retail" aria-pressed="false">Retail</button></span>
+  <span class="seg widthseg" role="group" aria-label="Width"><button data-width="desktop" aria-pressed="true">Desktop</button><button data-width="phone" aria-pressed="false">Phone 375</button></span>
+  <span class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="false">Dark</button><button data-theme-set="light" aria-pressed="false">Light</button><button data-theme-set="system" aria-pressed="true">Auto</button></span>
+  <a class="btn small ghost" id="newtab" href="#window-2" target="_blank" rel="noopener">Open window 2 in a new tab ↗</a>
+  <span class="synci" id="sync" title="Two tabs of this mockup act as two windows of one workspace">One tab</span>
+  <button class="btn small ghost" id="reset">Reset</button>
+</div>
+
+<div class="stage" id="stage">
+  <div class="app" id="app">
+    <header class="ahead">
+      <span class="logo"><i></i><span>FTS Studio</span></span>
+      <button class="wsname" id="wsBtn" title="Workspace">UK Conduct &amp; Markets</button>
+      <nav class="wins" id="wins" aria-label="Windows"></nav>
+      <button class="status" id="statusBtn" data-status title="Status line: open the run record"><span class="dot"></span><span class="txt">07:00 · 3 watches checked, 2 had news · overnight 36 cr</span></button>
+      <button class="chip dialchip" id="dialBtn" title="Autonomy dial">Dial: Helpful</button>
+      <button class="pill" id="balBtn" title="Balance and spend by agent"><span id="bal">2,365 cr</span></button>
+      <button class="iconbtn apprbtn" id="apprBtn" aria-label="Approvals">Approvals<span class="badge" data-apprcnt>2</span></button>
+    </header>
+    <div class="deskbar" id="deskbar"></div>
+    <div class="dmain" id="dmain">
+      <div class="desk" id="desk" aria-label="Desk"></div>
+      <aside class="lane" id="lane" aria-label="Passing lane"></aside>
+      <section class="linecol" id="linecol" aria-label="The Line"></section>
+    </div>
+    <div class="dock" id="dock"></div>
+    <div class="float" id="float" hidden></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </div>
+</div>
+<p class="foot">Mockup of Treatment D, Terminal (SD-5, 3 Dec 2026). Items tagged FTS are real articles from Studio reads on 25 Nov 2026, summaries paraphrased. Prices, quotes, screener rows, calendar dates marked INVENTED, credit figures, recipients and every agent's wording are invented. The chart is a stand-in for the ChartIQ MCP App; RegEventAnalyzer, PowerIntell and Waypoint widgets are stand-ins. Nothing is sent anywhere.</p>
+
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="d.js"></script>
+</body>
+</html>
