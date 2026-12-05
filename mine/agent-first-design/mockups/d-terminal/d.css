@@ -7,9 +7,9 @@
    LAYOUT  laptop: window tabs, desk bar, grid + passing lane + expanded Line, Line docked at the foot;
            phone: one widget at a time (swipe) above the Line, which is the home screen */
 
-:root { --lv: #a68bff; --lt: #33c7b8; --lr: #ff6f9c; --rowh: 56px; }
-:root[data-theme="light"] { --lv: #6a4bd6; --lt: #0d8a7f; --lr: #c4366a; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --lv: #6a4bd6; --lt: #0d8a7f; --lr: #c4366a; } }
+:root { --lv: #a68bff; --lt: #33c7b8; --lr: #ff6f9c; --lm: #e05ad8; --rowh: 56px; }
+:root[data-theme="light"] { --lv: #6a4bd6; --lt: #0d8a7f; --lr: #c4366a; --lm: #a3219c; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --lv: #6a4bd6; --lt: #0d8a7f; --lr: #c4366a; --lm: #a3219c; } }
 .vh { position: absolute; left: -9999px; }
 .synci { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .synci.on { color: var(--ok); }
@@ -24,7 +24,7 @@
 .apprbtn { font-size: 12.5px; padding-right: 18px; }
 
 /* link colours */
-.lk-V { --lc: var(--lv); } .lk-T { --lc: var(--lt); } .lk-R { --lc: var(--lr); }
+.lk-V { --lc: var(--lv); } .lk-T { --lc: var(--lt); } .lk-R { --lc: var(--lr); } .lk-M { --lc: var(--lm); }
 .lkchip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px 2px 3px; font-size: 12px; background: var(--card); white-space: nowrap; cursor: grab; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .lkchip .sw, .lk { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; font: 600 11px/1 var(--f-mono); color: #111; background: var(--lc, transparent); flex: none; }
 .lk { border: 1px dashed var(--line); color: var(--muted); padding: 0; }
@@ -225,3 +225,14 @@
 .pausedbox span { color: var(--muted); max-width: 34ch; }
 .chartsum { color: var(--fg); }
 .provtag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; border: 1px dashed var(--muted); color: var(--muted); border-radius: 4px; padding: 0 5px; }
+
+/* the Line as a widget; dock handle; dock drag; TA desk */
+.dock.handle { padding: 3px 12px; gap: 0; }
+.dock.handle .r1 { font-size: 12px; }
+.dock.handle .hgrip { color: var(--muted); font-size: 10px; }
+.dgrip { cursor: grab; color: var(--muted); padding: 0 4px; user-select: none; font-size: 14px; }
+.desk.linedrop { outline: 2px dashed var(--agent); outline-offset: -6px; }
+.linehost .log { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.linehost form.cmd.inw { margin: 6px; flex: none; }
+.linehost form.cmd.inw input { font-size: 13.5px; }
+.meters { display: grid; gap: 2px; margin-bottom: 4px; }
