@@ -157,11 +157,18 @@ It writes the tier to the run summary, so the lead sees it in review. Copy `refe
 **2. When unsure, run full, and never let a PR judge itself.** A file no rule knows means full. The lead can raise any PR to full with the `ci:full` label; nobody can lower a tier.
 - **Classify with the base commit's rules, not the PR's.** If the CI job runs `ci-classify.mjs` and `ci-risk.json` from the PR's own head, a PR that edits them can come out light: for example, by dropping `.github/**` from always-full, or adding `**` to noCode. Load both from the base, then run them against the PR's diff:
   ```bash
-  git show "$BASE:.github/scripts/ci-classify.mjs" > "$RUNNER_TEMP/ci-classify.mjs" \
-    && git show "$BASE:.github/ci-risk.json" > "$RUNNER_TEMP/ci-risk.json" \
-    || echo "FORCE_FULL=true" >> "$GITHUB_ENV"   # base has no classifier yet: run everything
-  CI_RISK_FILE="$RUNNER_TEMP/ci-risk.json" node "$RUNNER_TEMP/ci-classify.mjs" "$BASE" "$HEAD"
+  if git show "$BASE:.github/scripts/ci-classify.mjs" > "$RUNNER_TEMP/ci-classify.mjs" \
+     && git show "$BASE:.github/ci-risk.json" > "$RUNNER_TEMP/ci-risk.json" \
+     && [ -s "$RUNNER_TEMP/ci-classify.mjs" ] && [ -s "$RUNNER_TEMP/ci-risk.json" ]; then
+    CI_RISK_FILE="$RUNNER_TEMP/ci-risk.json" node "$RUNNER_TEMP/ci-classify.mjs" "$BASE" "$HEAD"
+  else
+    # The base has no classifier yet (the repo's first classifier PR): run everything.
+    echo "::warning::no classifier on the base commit; running the full tier"
+    printf 'tier=full\ntest_areas=all\nreason=no classifier on the base commit\n' | tee -a "$GITHUB_OUTPUT"
+  fi
   ```
+  Don't write it as `git show … > file || echo FORCE_FULL=true` followed by the node line: a failed `git show` leaves an empty file, node runs it, exits 0 and prints no tier, and every check goes green with nothing tested (found by FTS-Marketing on its first classifier PR).
+  Every later step that reads the tier treats an empty or unknown value as full: `case "$TIER" in light|targeted) ;; *) TIER=full ;; esac`.
   The base rules keep `.github/**` always-full, so a change to the classifier or its rules runs full. The self-test job still tests the PR's own copy of the script.
 - **The `ci:full` label at the gate:** a `merge_group` event carries no PR labels. A queue run has to look the label up by PR number, parsed from `github.ref` (`gh-readonly-queue/main/pr-<N>-<sha>`), or the label is lost at the gate. That needs `pull-requests: read` and a `gh api` call. If the lookup fails, the run is full, never tiered.
 - **Label-triggered reruns:** the pull_request `labeled` trigger reruns the workflow for any label. Gate it with an `if:` on the label name being `ci:full`, so other labels cost nothing, while required checks still report.
