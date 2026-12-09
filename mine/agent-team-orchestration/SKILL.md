@@ -2,7 +2,7 @@
 name: agent-team-orchestration
 description: "Set up and run a team of Claude Code sessions as a delivery organisation: one lead session (T0) that plans, dispatches, reviews, merges and reports, plus long-lived thread sessions (T1…Tn) that each own an area in their own git worktree. Use when the user wants to start a multi-session agent team for a project, act as the lead or CTO session, write a thread brief, pause or resume a team, run a merge queue with release-on-merge, set up risk-tiered CI (test only what a small change touches, full suite for wide or risky changes, no duplicate runs), set up a weekly demo or a defect-only mode, give the owner an Owner desk session as their single channel to the lead, recover a team after a crash or power loss, or asks how to reproduce the Waypoint-style orchestration on a new project."
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 # Agent-team orchestration (lead + threads)
@@ -27,7 +27,7 @@ The full playbook is `references/playbook.md`. Read it the first time this skill
    - a PR template;
    - `docs/adr/`, `docs/threads/<Tn>/log.md`, `docs/threads/HUMAN-GATES.md`.
 
-   Ask the owner before changing repo settings.
+   Ask the owner before changing repo settings, except the CI settings the testing policy needs (branch protection, required checks, merge queue). The lead decides and applies those itself, and alerts the owner only for significant risk (playbook §4.6 rule 9).
 3. **Lead files, outside the repo:**
    - `T0-STATE.md`, an append-only dated log;
    - `exports/`, chmod 600, for anything holding client or production data;

@@ -166,6 +166,8 @@ The same policy in every project. A small, low-risk change tests only what it to
 
 **8. Measure it.** Track runner minutes per PR, the tier mix, queue wait and escapes, and review them monthly. Raise the line limit while escapes stay at zero; tighten the rules when one appears.
 
+**9. The lead decides and applies it** (the owner's rule, 9 December 2026). The lead (CTO) makes the CI decisions and applies the configuration itself wherever it can: branch protection, required checks, the merge queue, whether a busy queue runs tiered or full, and the rules in `ci-risk.json`. It logs each decision with its reason in the state log. It alerts the owner only when a decision brings significant risk to the project: untested code could reach production, a safety check goes away with nothing replacing it, or costs rise.
+
 **Rolling it out to an existing repo, in this order:**
 1. Classifier and rules, in report-only mode: it prints the tier and gates nothing. Dry-run it on the last 25 merged PRs and tune the rules until every "light" or "targeted" call looks safe to the lead.
 2. Gate the jobs by tier.
