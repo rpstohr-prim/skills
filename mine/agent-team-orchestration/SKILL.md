@@ -2,7 +2,7 @@
 name: agent-team-orchestration
 description: "Set up and run a team of Claude Code sessions as a delivery organisation: one lead session (T0) that plans, dispatches, reviews, merges and reports, plus long-lived thread sessions (T1…Tn) that each own an area in their own git worktree. Use when the user wants to start a multi-session agent team for a project, act as the lead or CTO session, write a thread brief, pause or resume a team, run a merge queue with release-on-merge, set up risk-tiered CI (test only what a small change touches, full suite for wide or risky changes, no duplicate runs), set up a weekly demo or a defect-only mode, give the owner an Owner desk session as their single channel to the lead, recover a team after a crash or power loss, or asks how to reproduce the Waypoint-style orchestration on a new project."
 metadata:
-  version: 1.2.1
+  version: 1.3.0
 ---
 
 # Agent-team orchestration (lead + threads)
@@ -20,7 +20,7 @@ The full playbook is `references/playbook.md`. Read it the first time this skill
 1. **Confirm with the owner:** the project name, the repo, the thread areas with their paths, the cadence (weekly demo, or defect-only), and who holds the credentials and signs releases.
 2. **Repo**, if it's missing:
    - branch protection and a merge queue on `main` (in a quiet repo, required up-to-date branches instead);
-   - risk-tiered CI (playbook §4.6): `ci-classify.mjs` and `ci-risk.json` from `references/`, jobs gated by tier, no CI on push to main, a nightly full run;
+   - risk-tiered CI (playbook §4.6): `ci-classify.mjs`, its self-test and `ci-risk.json` from `references/`, jobs gated by tier, the classifier job required, no CI on push to main, a nightly full run;
    - a deploy workflow that releases on merge and checks a `DEPLOY_FREEZE` repo variable;
    - CODEOWNERS;
    - `AGENTS.md` covering worktrees, small PRs, `Refs #n` only, tests, the heavy-run lock and the security rules;

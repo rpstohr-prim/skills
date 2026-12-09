@@ -1,0 +1,152 @@
+// Self-test for ci-classify.mjs: one case per rule, in a throwaway git repo, plus the fail-safe
+// cases. Copy to .github/scripts/ci-classify.test.mjs and run it in CI on every PR that touches
+// .github/** (it is cheap: run it always). Run locally: node --test .github/scripts/ci-classify.test.mjs
+// Uses a fixed test config, so it tests the script's logic; dry-run your real ci-risk.json on the
+// last 25 merged PRs separately.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("./ci-classify.mjs", import.meta.url));
+
+const CONFIG = {
+  alwaysFull: [".github/**", "package.json", "server/auth/**"],
+  noCode: ["docs/**", "**/*.md", "**/public/**/*.{mp4,vtt,png}"],
+  readByTests: ["docs/fixtures/**"],
+  areas: { web: ["client/**"], api: ["server/**", "docs/fixtures/**"], shared: ["shared/**"] },
+  dependents: { shared: ["web", "api"] },
+  targetedMaxAreas: 1,
+  targetedMaxLines: 50,
+};
+
+function git(cwd, ...args) {
+  return execFileSync("git", args, { cwd, encoding: "utf8" });
+}
+
+// A repo with one base commit; each test writes files and commits on top.
+function repo() {
+  const dir = mkdtempSync(join(tmpdir(), "ci-classify-repo-"));
+  git(dir, "init", "-q", "-b", "main");
+  git(dir, "config", "user.email", "test@example.com");
+  git(dir, "config", "user.name", "test");
+  writeFileSync(join(dir, "README"), "base\n");
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "base");
+  return { dir, base: git(dir, "rev-parse", "HEAD").trim() };
+}
+
+function change(dir, files) {
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), body);
+  }
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "change");
+}
+
+function classify(dir, args, env = {}) {
+  const cfgDir = mkdtempSync(join(tmpdir(), "ci-risk-"));
+  const cfgFile = join(cfgDir, "ci-risk.json");
+  writeFileSync(cfgFile, env.CONFIG_TEXT ?? JSON.stringify(CONFIG));
+  // execFileSync throws on a non-zero exit, so a crash fails the test.
+  const out = execFileSync("node", [script, ...args], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { ...process.env, GITHUB_OUTPUT: "", GITHUB_STEP_SUMMARY: "", RUNNER_TEMP: cfgDir, FORCE_FULL: "", CI_RISK_FILE: cfgFile, ...env },
+  });
+  return Object.fromEntries(out.split("\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+}
+
+const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i}`).join("\n") + "\n";
+
+test("docs only is light", () => {
+  const { dir, base } = repo();
+  change(dir, { "docs/guide.md": "x\n" });
+  assert.equal(classify(dir, [base]).tier, "light");
+});
+
+test("media in a public folder is light, and names the asset area", () => {
+  const { dir, base } = repo();
+  change(dir, { "client/public/intro.mp4": "bin", "client/public/intro.vtt": lines(500) });
+  const r = classify(dir, [base]);
+  assert.equal(r.tier, "light");
+  assert.equal(r.asset_areas, "web");
+});
+
+test("a doc that tests read is code in its area, not light", () => {
+  const { dir, base } = repo();
+  change(dir, { "docs/fixtures/sample.md": "x\n" });
+  const r = classify(dir, [base]);
+  assert.equal(r.tier, "targeted");
+  assert.equal(r.areas, "api");
+});
+
+test("an always-full path is full", () => {
+  const { dir, base } = repo();
+  change(dir, { "server/auth/session.ts": "x\n" });
+  assert.equal(classify(dir, [base]).tier, "full");
+});
+
+test("a file in no area is full", () => {
+  const { dir, base } = repo();
+  change(dir, { "scripts/tool.mjs": "x\n" });
+  assert.match(classify(dir, [base]).reason, /no area/);
+});
+
+test("two areas is full", () => {
+  const { dir, base } = repo();
+  change(dir, { "client/a.ts": "x\n", "server/b.ts": "x\n" });
+  assert.equal(classify(dir, [base]).tier, "full");
+});
+
+test("over the code-line limit is full; captions and docs don't count", () => {
+  const { dir, base } = repo();
+  change(dir, { "client/a.ts": lines(60) });
+  assert.equal(classify(dir, [base]).tier, "full");
+  const second = repo();
+  change(second.dir, { "client/a.ts": lines(10), "docs/long.md": lines(500), "client/public/c.vtt": lines(500) });
+  const r = classify(second.dir, [second.base]);
+  assert.equal(r.tier, "targeted");
+  assert.equal(r.lines, "10");
+});
+
+test("targeted widens test_areas with dependents", () => {
+  const { dir, base } = repo();
+  change(dir, { "shared/types.ts": "x\n" });
+  const r = classify(dir, [base]);
+  assert.equal(r.tier, "targeted");
+  assert.deepEqual(r.test_areas.split(",").sort(), ["api", "shared", "web"]);
+});
+
+test("full sets test_areas=all; the changed-file list is written", () => {
+  const { dir, base } = repo();
+  change(dir, { "package.json": "{}\n", "docs/a b.md": "x\n" });
+  const r = classify(dir, [base]);
+  assert.equal(r.test_areas, "all");
+  assert.deepEqual(readFileSync(r.changed_files_path, "utf8").trim().split("\n").sort(), ["docs/a b.md", "package.json"]);
+});
+
+test("FORCE_FULL=true is full", () => {
+  const { dir, base } = repo();
+  change(dir, { "docs/a.md": "x\n" });
+  assert.equal(classify(dir, [base], { FORCE_FULL: "true" }).tier, "full");
+});
+
+for (const [name, args, env] of [
+  ["malformed ci-risk.json", ["HEAD~1"], { CONFIG_TEXT: "{not json" }],
+  ["unknown git ref", ["no-such-ref"], {}],
+  ["missing base argument", [], {}],
+]) {
+  test(`${name} fails safe: tier=full, exit 0`, () => {
+    const { dir } = repo();
+    change(dir, { "client/a.ts": "x\n" });
+    const r = classify(dir, args, env);
+    assert.equal(r.tier, "full");
+    assert.equal(r.test_areas, "all");
+    assert.match(r.reason, /^classifier error:/);
+  });
+}

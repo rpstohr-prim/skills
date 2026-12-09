@@ -1,6 +1,5 @@
 {
   "//": "Rules for .github/scripts/ci-classify.mjs. Unknown files mean full CI, so a missing rule costs time, never safety. Changing this file runs full CI (it is under .github/**). Edit with the lead's review only.",
-
   "alwaysFull": [
     ".github/**",
     "package.json",
@@ -23,20 +22,37 @@
     "server/services/stripe*",
     "packages/contracts/**"
   ],
-
   "noCode": [
     "docs/**",
     "*.md",
     "**/*.md",
     "**/public/**/*.{mp4,webm,mov,vtt,srt,png,jpg,jpeg,gif,webp,svg,ico}"
   ],
-
+  "readByTests": [
+    "docs/fixtures/**"
+  ],
   "areas": {
-    "web": ["apps/web/**", "client/**"],
-    "api": ["apps/api/**", "server/**"],
-    "shared": ["shared/**", "packages/surface/**"]
+    "web": [
+      "apps/web/**",
+      "client/**"
+    ],
+    "api": [
+      "apps/api/**",
+      "server/**",
+      "docs/fixtures/**"
+    ],
+    "shared": [
+      "shared/**",
+      "packages/surface/**"
+    ]
   },
-
   "targetedMaxAreas": 1,
-  "targetedMaxLines": 400
+  "targetedMaxLines": 400,
+  "dependents": {
+    "shared": [
+      "web",
+      "api"
+    ]
+  },
+  "//dependents": "Areas whose tests also run when the key area changes. Skip if your build tool (e.g. turbo --filter=...[base]) already knows dependents."
 }

@@ -139,7 +139,14 @@ Every brief says: `PROJECT_THREAD=Tn bash ~/Projects/<Project>/heavy-run.sh <com
 ### 4.6 Testing policy: risk-tiered CI, each check run once
 The same policy in every project. A small, low-risk change tests only what it touches. A wide or risky change gets the full suite. Nothing runs twice for the same commit.
 
-**1. The diff decides, never the author.** The first CI job runs `.github/scripts/ci-classify.mjs` (copy `references/ci-classify.mjs.example`), with the repo's rules in `.github/ci-risk.json` (start from `references/ci-risk.json.example`). It outputs a tier, the areas touched and a one-line reason, and writes the tier to the run summary, so the lead sees it in review.
+**1. The diff decides, never the author.** The first CI job runs `.github/scripts/ci-classify.mjs` (copy `references/ci-classify.mjs.example`), with the repo's rules in `.github/ci-risk.json` (start from `references/ci-risk.json.example`). It outputs:
+- the tier and a one-line reason;
+- the areas touched, and `test_areas` (those areas plus the dependents listed in `ci-risk.json`);
+- the asset areas (images to rebuild);
+- the code-line count;
+- the path of a changed-files list, for format or lint checks of changed files only.
+
+It writes the tier to the run summary, so the lead sees it in review. Copy `references/ci-classify.test.mjs.example` beside it and run it as its own CI job: one case per rule in a throwaway git repo, plus the fail-safe cases.
 
 | Tier | When | What runs |
 |---|---|---|
@@ -149,18 +156,28 @@ The same policy in every project. A small, low-risk change tests only what it to
 
 **2. When unsure, run full.** A file no rule knows means full. A change to the classifier or its rules means full (`.github/**` is always-full). The lead can raise any PR to full with the `ci:full` label; nobody can lower a tier.
 
-**3. Required checks always report.** Skip work inside the job (an `if:` on the steps, reading the classifier's output), never with a workflow-level `paths:` filter. Otherwise a skipped required check blocks the merge.
+**3. Required checks always report, and a broken classifier runs everything.** GitHub treats the two kinds of skip in opposite ways:
+- A required check that never reports, because a workflow-level `paths:` filter kept it from starting, blocks the merge forever.
+- A job skipped because a job it `needs:` failed counts as **passed**. If the classifier crashed, every test would be skipped and the PR would merge untested.
+
+So:
+- skip work inside the job, with an `if:` on the steps that reads the classifier's output;
+- the classifier catches every error, reports `tier=full` and exits 0 (the template does this);
+- the classifier's own job is a required check, which also covers it never running at all.
 
 **4. Run each check once per commit.**
 - **No CI on push to main.** The gate already tested that exact commit; the deploy follows the merge.
 - **Busy repos (a merge queue, several merges a day):** the queue run is the gate. It uses the same tier against the queue's base (`merge_group.base_sha`), not the whole repo. The PR run gives fast feedback at the same tier.
 - **Quiet repos (one or two merges a day):** no merge queue. Require the branch to be up to date with main; the PR run is the gate.
 - **Build each image once.** The gate builds and pushes by commit SHA, and the deploy promotes that digest instead of rebuilding.
-- **Bot review** (the `claude` job) runs on opened and ready-for-review, and on request, not on every push.
+- **Jobs that need a main-only identity:** for example, an image that fetches licensed files through workload identity allowed only for `refs/heads/main`. Those jobs stay on push to main, gated by their own inputs, plus the nightly run. Their inputs are tested before merge outside GitHub (for example, the lead's local image test). "Build once" then means main builds and pushes by SHA, and the deploy promotes that digest. Everything else follows "no CI on push to main".
+- **Up-to-date branches before removing push-to-main CI.** In a repo with no queue, turn on "require branches to be up to date" first, or the exact commit that lands on main (and deploys) was never tested.
+- **Leads that merge by script** (`gh pr merge --squash --match-head-commit` plus a post-merge tree check): once a merge queue is on, `gh pr merge` means "add to queue", so the post-merge check has to wait for the queue to merge it.
+- **Bot review** (the `claude` job) runs on opened and ready-for-review, and on request, not on every push. Pin the action to a release SHA and set a current model, because an unpinned action can default to a retired model and fail every mention.
 
 **5. The safety net is a nightly full run on main:** all tests, full E2E, every image. If it goes red, the lead opens a defect and traces it to the light or targeted PR that let it through (an "escape"). Then add a rule, an always-full path or an area, so it can't repeat.
 
-**6. Map what tests read.** Data, content or docs that tests read from outside their own package go in always-full or in the owning area. Waypoint learned this twice: a fixture change replayed a cached pass, and a check on a docs file never ran.
+**6. Map what tests read.** Data, content, docs or scripts that tests read from outside their own package go in always-full, or in `readByTests` plus the owning area. A `readByTests` file is never treated as a doc: it goes through the area rules and its lines count. Waypoint learned this twice: a fixture change replayed a cached pass, and a check on a docs file never ran. Studio's review found a third case: a provisioning script read by a unit test sat in an area that ran no unit tests. Grep the tests for file reads before trusting a dry run.
 
 **7. Tag E2E specs by area** (`@billing`, `@auth`, `@chat`). A targeted run picks the specs for its area; untagged specs run only in full.
 
@@ -170,10 +187,17 @@ The same policy in every project. A small, low-risk change tests only what it to
 
 **Rolling it out to an existing repo, in this order:**
 1. Classifier and rules, in report-only mode: it prints the tier and gates nothing. Dry-run it on the last 25 merged PRs and tune the rules until every "light" or "targeted" call looks safe to the lead.
-2. Gate the jobs by tier.
-3. Remove push-to-main CI and set the queue's tier.
-4. Add the nightly full run.
+2. Gate the jobs by tier, and make the classifier job required.
+3. Turn on up-to-date branches (or the queue's tier), then remove push-to-main CI.
+4. Add the nightly full run, opening one issue when it fails or is cancelled.
 5. Build images once.
+
+Have an Opus reviewer check each step for silent escapes. Studio's first review caught three, any of which would have stopped real tests running:
+- a reverted runner pin;
+- a classifier crash that skipped every required check;
+- risky paths missing from always-full.
+
+Also check where the E2E tests run. If they hit a shared environment deployed from another branch, neither the PR run nor the nightly run tests main's end-to-end behaviour. Record that as a known gap.
 
 ---
 
