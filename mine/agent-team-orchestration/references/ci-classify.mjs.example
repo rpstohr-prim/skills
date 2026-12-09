@@ -33,7 +33,9 @@
 // exits 0. If this job failed instead, every job that needs it would be skipped, and GitHub counts
 // a skipped required check as passing, so the PR could merge with no tests. Make this job a
 // required check too.
-// A change to this script or to ci-risk.json is itself alwaysFull (keep .github/** in that list).
+// Run the BASE commit's copy of this script and of ci-risk.json, never the PR's: a PR that edits
+// the rules would otherwise classify itself (playbook §4.6 rule 2 has the job snippet). With base
+// rules, .github/** stays alwaysFull, so a change to the classifier or rules runs full.
 // Nothing a PR author writes can lower the tier; the ci:full label can only raise it.
 
 import { execFileSync } from "node:child_process";

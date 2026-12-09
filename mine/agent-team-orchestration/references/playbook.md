@@ -154,7 +154,17 @@ It writes the tier to the run summary, so the lead sees it in review. Copy `refe
 | **targeted** | Code in one area, within the line limit (default 400 code lines; docs and captions don't count), no always-full path | Type check, lint, unit and integration tests for that area and its dependents (`turbo --filter=...[base]` or the repo's equivalent), E2E specs tagged for that area, and that area's image |
 | **full** | Any always-full path (dependencies, lockfiles, CI, build config, Docker, infra, deploy, auth, payments, schema and migrations, shared contracts), more than one area, over the line limit, a file in no area, or the `ci:full` label | Everything: all tests, full E2E, every image |
 
-**2. When unsure, run full.** A file no rule knows means full. A change to the classifier or its rules means full (`.github/**` is always-full). The lead can raise any PR to full with the `ci:full` label; nobody can lower a tier.
+**2. When unsure, run full, and never let a PR judge itself.** A file no rule knows means full. The lead can raise any PR to full with the `ci:full` label; nobody can lower a tier.
+- **Classify with the base commit's rules, not the PR's.** If the CI job runs `ci-classify.mjs` and `ci-risk.json` from the PR's own head, a PR that edits them can come out light: for example, by dropping `.github/**` from always-full, or adding `**` to noCode. Load both from the base, then run them against the PR's diff:
+  ```bash
+  git show "$BASE:.github/scripts/ci-classify.mjs" > "$RUNNER_TEMP/ci-classify.mjs" \
+    && git show "$BASE:.github/ci-risk.json" > "$RUNNER_TEMP/ci-risk.json" \
+    || echo "FORCE_FULL=true" >> "$GITHUB_ENV"   # base has no classifier yet: run everything
+  CI_RISK_FILE="$RUNNER_TEMP/ci-risk.json" node "$RUNNER_TEMP/ci-classify.mjs" "$BASE" "$HEAD"
+  ```
+  The base rules keep `.github/**` always-full, so a change to the classifier or its rules runs full. The self-test job still tests the PR's own copy of the script.
+- **The `ci:full` label at the gate:** a `merge_group` event carries no PR labels. A queue run has to look the label up by PR number, parsed from `github.ref` (`gh-readonly-queue/main/pr-<N>-<sha>`), or the label is lost at the gate.
+- **Label-triggered reruns:** the pull_request `labeled` trigger reruns the workflow for any label. Gate it with an `if:` on the label name being `ci:full`, so other labels cost nothing, while required checks still report.
 
 **3. Required checks always report, and a broken classifier runs everything.** GitHub treats the two kinds of skip in opposite ways:
 - A required check that never reports, because a workflow-level `paths:` filter kept it from starting, blocks the merge forever.
@@ -183,6 +193,7 @@ So:
   - keep always-full broad on paths where a bad release would hurt most: auth, payments, data.
 
 **6. Map what tests read.** Data, content, docs or scripts that tests read from outside their own package go in always-full, or in `readByTests` plus the owning area. A `readByTests` file is never treated as a doc: it goes through the area rules and its lines count. Waypoint learned this twice: a fixture change replayed a cached pass, and a check on a docs file never ran. Studio's review found a third case: a provisioning script read by a unit test sat in an area that ran no unit tests. Grep the tests for file reads before trusting a dry run.
+- **Markdown that tests read is a trap.** `**/*.md` in noCode makes every markdown file light, including prompts, content packs or fixtures that tests load. Put those paths in `readByTests`, which is checked before noCode, or in always-full. A plain area rule can't claim a `.md` file, because noCode wins first.
 - **Checks that read the whole repo** (a vendor-boundary scan that greps every tracked file, a licence or secret sweep) can't be mapped to one area, because a docs-only change can break them. List them under `everyTier` in `ci-risk.json`. The classifier names them in `every_tier`, and workflows run them in every tier, light included.
 - **Keep the map from drifting.** If the repo already has a map of the files tests read (Waypoint's `.github/outside-inputs.json`, or turbo inputs), add a test that holds `ci-risk.json` to it. Then a new test input can't silently become a "doc".
 
