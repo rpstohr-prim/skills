@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const script = fileURLToPath(new URL("./ci-classify.mjs", import.meta.url));
 
 const CONFIG = {
-  alwaysFull: [".github/**", "package.json", "server/auth/**"],
+  alwaysFull: [".github/**", ".gitattributes", "**/.gitattributes", "package.json", "server/auth/**"],
   noCode: ["docs/**", "**/*.md", "**/public/**/*.{mp4,vtt,png}"],
   readByTests: ["docs/fixtures/**"],
   areas: { web: ["client/**"], api: ["server/**", "docs/fixtures/**"], shared: ["shared/**"] },
@@ -113,6 +113,22 @@ test("over the code-line limit is full; captions and docs don't count", () => {
   const r = classify(second.dir, [second.base]);
   assert.equal(r.tier, "targeted");
   assert.equal(r.lines, "10");
+});
+
+test("a .gitattributes change is full", () => {
+  const { dir, base } = repo();
+  change(dir, { "client/.gitattributes": "*.ts -diff\n" });
+  assert.equal(classify(dir, [base]).tier, "full");
+});
+
+test("a -diff attribute already on the base can't hide code lines", () => {
+  const { dir } = repo();
+  change(dir, { "client/.gitattributes": "*.ts -diff\n" });
+  const base = git(dir, "rev-parse", "HEAD").trim();
+  change(dir, { "client/big.ts": lines(60) });
+  const r = classify(dir, [base]);
+  assert.equal(r.tier, "full");
+  assert.match(r.reason, /won't count/);
 });
 
 test("targeted widens test_areas with dependents", () => {

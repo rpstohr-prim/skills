@@ -22,8 +22,9 @@
 //   2. any file matches alwaysFull (deps, CI, build config, auth, ...)  -> full
 //   3. every file is noCode (docs, media, captions) and not readByTests -> light
 //   4. any code file belongs to no area (unknown = full)               -> full
-//   5. more areas than targetedMaxAreas, or more code lines than
-//      targetedMaxLines (noCode files don't count)                    -> full
+//   5. more areas than targetedMaxAreas, more code lines than
+//      targetedMaxLines (noCode files don't count), or a code file
+//      git won't count lines for (binary, or a -diff attribute)       -> full
 //   6. otherwise                                                      -> targeted
 // readByTests: docs or data that tests read. They are never noCode: they go through the area
 // rules as code and count toward lines. dependents: { area: [areas that use it] } widens
@@ -90,17 +91,20 @@ try {
 
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
   const files = git("diff", "--name-only", "--no-renames", `${base}...${head}`).split("\n").filter(Boolean);
-  // Changed lines per file; binary files count 0.
+  // Changed lines per file. numstat prints "-" for a binary file, and a .gitattributes "-diff" or
+  // "binary" rule makes code look binary too (--text does not undo it). So "-" is null: a code
+  // file whose lines git won't count forces full (rule 5); noCode files (media) never count.
   const linesByFile = new Map(
     git("diff", "--numstat", "--no-renames", `${base}...${head}`)
       .split("\n")
       .filter(Boolean)
       .map((row) => {
         const [a, d, file] = row.split("\t");
-        return [file, a === "-" ? 0 : Number(a) + Number(d)];
+        return [file, a === "-" ? null : Number(a) + Number(d)];
       }),
   );
   const code = files.filter((f) => !isNoCode(f));
+  const uncounted = code.filter((f) => linesByFile.get(f) === null);
   const lines = code.reduce((sum, f) => sum + (linesByFile.get(f) ?? 0), 0);
 
   const decide = () => {
@@ -116,6 +120,7 @@ try {
     const maxAreas = cfg.targetedMaxAreas ?? 1;
     const maxLines = cfg.targetedMaxLines ?? 400;
     if (touched.length > maxAreas) return { tier: "full", areas: touched, reason: `${touched.length} areas: ${touched.join(", ")}` };
+    if (uncounted.length) return { tier: "full", areas: touched, reason: `code lines git won't count (binary or -diff): ${uncounted.slice(0, 3).join(", ")}` };
     if (lines > maxLines) return { tier: "full", areas: touched, reason: `${lines} changed code lines (> ${maxLines})` };
     return { tier: "targeted", areas: touched, assetAreas, reason: `${lines} code lines in ${touched.join(", ")}` };
   };

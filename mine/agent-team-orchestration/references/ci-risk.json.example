@@ -2,6 +2,8 @@
   "//": "Rules for .github/scripts/ci-classify.mjs. Unknown files mean full CI, so a missing rule costs time, never safety. Changing this file runs full CI (it is under .github/**). Edit with the lead's review only.",
   "alwaysFull": [
     ".github/**",
+    "**/.gitattributes",
+    ".gitattributes",
     "package.json",
     "**/package.json",
     "package-lock.json",
