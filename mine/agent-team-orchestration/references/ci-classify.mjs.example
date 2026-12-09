@@ -14,6 +14,8 @@
 //   lines=<changed code lines>   files=<changed files>   reason=<one line>
 //   changed_files_path=<file listing every changed path, one per line (for format/lint of
 //                       changed files); written to $RUNNER_TEMP or the OS temp dir>
+//   every_tier=<comma list of checks from ci-risk.json "everyTier": run them in every tier,
+//               light included (whole-repo scans a docs-only change can still break)>
 //
 // Rules, in order (the first that applies wins):
 //   1. FORCE_FULL=true (push to main, nightly, label ci:full)          -> full
@@ -135,8 +137,9 @@ try {
     files: String(files.length),
     reason: out.reason,
     changed_files_path: changedFilesPath,
+    every_tier: (cfg.everyTier ?? []).join(","),
   });
 } catch (err) {
   const msg = String(err?.message ?? err).split("\n")[0];
-  emit({ tier: "full", areas: "", test_areas: "all", asset_areas: "", lines: "0", files: "0", reason: `classifier error: ${msg}`, changed_files_path: "" });
+  emit({ tier: "full", areas: "", test_areas: "all", asset_areas: "", lines: "0", files: "0", reason: `classifier error: ${msg}`, changed_files_path: "", every_tier: "" });
 }

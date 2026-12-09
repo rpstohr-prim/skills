@@ -54,5 +54,7 @@
       "api"
     ]
   },
-  "//dependents": "Areas whose tests also run when the key area changes. Skip if your build tool (e.g. turbo --filter=...[base]) already knows dependents."
+  "//dependents": "Areas whose tests also run when the key area changes. Skip if your build tool (e.g. turbo --filter=...[base]) already knows dependents.",
+  "everyTier": [],
+  "//everyTier": "Names of checks that read the whole repo (e.g. a vendor-boundary scan grepping every tracked file). A docs-only change can break them, so they run in every tier, light included. Workflows read the classifier's every_tier output."
 }

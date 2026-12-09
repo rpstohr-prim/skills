@@ -169,15 +169,22 @@ So:
 - **No CI on push to main.** The gate already tested that exact commit; the deploy follows the merge.
 - **Busy repos (a merge queue, several merges a day):** the queue run is the gate. It uses the same tier against the queue's base (`merge_group.base_sha`), not the whole repo. The PR run gives fast feedback at the same tier.
 - **Quiet repos (one or two merges a day):** no merge queue. Require the branch to be up to date with main; the PR run is the gate.
-- **Build each image once.** The gate builds and pushes by commit SHA, and the deploy promotes that digest instead of rebuilding.
+- **Build each image once.** The gate builds and pushes, and the deploy promotes that digest instead of rebuilding.
+  - With a merge queue, the tested commit is the landed commit, so key the image by commit SHA.
+  - A squash merge with no queue makes a new commit the gate never built. Key images by tree hash (`git rev-parse HEAD^{tree}`), which is the same when the branch was up to date. If you can't, rebuild on main.
 - **Jobs that need a main-only identity:** for example, an image that fetches licensed files through workload identity allowed only for `refs/heads/main`. Those jobs stay on push to main, gated by their own inputs, plus the nightly run. Their inputs are tested before merge outside GitHub (for example, the lead's local image test). "Build once" then means main builds and pushes by SHA, and the deploy promotes that digest. Everything else follows "no CI on push to main".
 - **Up-to-date branches before removing push-to-main CI.** In a repo with no queue, turn on "require branches to be up to date" first, or the exact commit that lands on main (and deploys) was never tested.
 - **Leads that merge by script** (`gh pr merge --squash --match-head-commit` plus a post-merge tree check): once a merge queue is on, `gh pr merge` means "add to queue", so the post-merge check has to wait for the queue to merge it.
 - **Bot review** (the `claude` job) runs on opened and ready-for-review, and on request, not on every push. Pin the action to a release SHA and set a current model, because an unpinned action can default to a retired model and fail every mention.
 
 **5. The safety net is a nightly full run on main:** all tests, full E2E, every image. If it goes red, the lead opens a defect and traces it to the light or targeted PR that let it through (an "escape"). Then add a rule, an always-full path or an area, so it can't repeat.
+- **Release-on-merge repos:** where a merge deploys to production, an escape is live before the nightly run sees it. That is the residual risk the lead accepts with this policy, so say so in the state log. Narrow it in two ways:
+  - a red nightly run sets the deploy freeze (`DEPLOY_FREEZE=true`), or at least pages the lead, until it's green again;
+  - keep always-full broad on paths where a bad release would hurt most: auth, payments, data.
 
 **6. Map what tests read.** Data, content, docs or scripts that tests read from outside their own package go in always-full, or in `readByTests` plus the owning area. A `readByTests` file is never treated as a doc: it goes through the area rules and its lines count. Waypoint learned this twice: a fixture change replayed a cached pass, and a check on a docs file never ran. Studio's review found a third case: a provisioning script read by a unit test sat in an area that ran no unit tests. Grep the tests for file reads before trusting a dry run.
+- **Checks that read the whole repo** (a vendor-boundary scan that greps every tracked file, a licence or secret sweep) can't be mapped to one area, because a docs-only change can break them. List them under `everyTier` in `ci-risk.json`. The classifier names them in `every_tier`, and workflows run them in every tier, light included.
+- **Keep the map from drifting.** If the repo already has a map of the files tests read (Waypoint's `.github/outside-inputs.json`, or turbo inputs), add a test that holds `ci-risk.json` to it. Then a new test input can't silently become a "doc".
 
 **7. Tag E2E specs by area** (`@billing`, `@auth`, `@chat`). A targeted run picks the specs for its area; untagged specs run only in full.
 
@@ -188,8 +195,8 @@ So:
 **Rolling it out to an existing repo, in this order:**
 1. Classifier and rules, in report-only mode: it prints the tier and gates nothing. Dry-run it on the last 25 merged PRs and tune the rules until every "light" or "targeted" call looks safe to the lead.
 2. Gate the jobs by tier, and make the classifier job required.
-3. Turn on up-to-date branches (or the queue's tier), then remove push-to-main CI.
-4. Add the nightly full run, opening one issue when it fails or is cancelled.
+3. Add the nightly full run, opening one issue when it fails or is cancelled (and setting the freeze in release-on-merge repos). It lands **before, or in the same PR as**, step 4. Otherwise, in a repo whose queue or push-to-main run was the last full run, there's a window with no full run at all.
+4. Turn on up-to-date branches (or set the queue's tier), then remove push-to-main CI.
 5. Build images once.
 
 Have an Opus reviewer check each step for silent escapes. Studio's first review caught three, any of which would have stopped real tests running:
@@ -352,7 +359,7 @@ Process: ≤2 agents, heavy-run lock (PROJECT_THREAD=Tn), small PRs from fresh m
 9. **"Done" means live and verified,** not merged.
 10. **Plain language with the owner:** no jargon, no PR numbers unless asked, and say what it means for them.
 11. **Give the owner their own channel.** Once the lead's thread filled with agent traffic, owner decisions got lost. A separate Owner desk session with one file (`owner-desk.md`) made it much easier for the owner: one place to see what's waiting, every decision logged in their words, every cue turned into a plain next step (§5.5).
-12. **Test by risk, and test each commit once.** In December 2026 a video-only Waypoint PR ran 29 jobs (about 43 runner-minutes), and then the merge queue ran the whole repo again (about 17 minutes). Studio ran its full suite on the PR, and again on the push to main. A dry run of the classifier on 25 recent Waypoint PRs found 7 light, 8 targeted and 10 full. The tiers and the nightly safety net are in §4.6.
+12. **Test by risk, and test each commit once.** In December 2026 a video-only Waypoint PR ran 29 jobs (about 43 runner-minutes), and then the merge queue ran the whole repo again (about 17 minutes). Studio ran its full suite on the PR, and again on the push to main. Waypoint's own dry run on 25 PRs, with its rules tuned, found 7 light, 11 targeted and 7 full; the merge queue alone was about 104 of roughly 200 runner-minutes per PR. The tiers and the nightly safety net are in §4.6.
 
 ---
 

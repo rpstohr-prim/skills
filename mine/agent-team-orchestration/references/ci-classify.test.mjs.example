@@ -21,6 +21,7 @@ const CONFIG = {
   dependents: { shared: ["web", "api"] },
   targetedMaxAreas: 1,
   targetedMaxLines: 50,
+  everyTier: ["vendor-boundary-scan"],
 };
 
 function git(cwd, ...args) {
@@ -128,6 +129,14 @@ test("full sets test_areas=all; the changed-file list is written", () => {
   const r = classify(dir, [base]);
   assert.equal(r.test_areas, "all");
   assert.deepEqual(readFileSync(r.changed_files_path, "utf8").trim().split("\n").sort(), ["docs/a b.md", "package.json"]);
+});
+
+test("everyTier checks are named even on a light change", () => {
+  const { dir, base } = repo();
+  change(dir, { "docs/a.md": "x\n" });
+  const r = classify(dir, [base]);
+  assert.equal(r.tier, "light");
+  assert.equal(r.every_tier, "vendor-boundary-scan");
 });
 
 test("FORCE_FULL=true is full", () => {
