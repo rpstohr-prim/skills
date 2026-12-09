@@ -210,6 +210,7 @@ So:
 - **Keep the map from drifting.** If the repo already has a map of the files tests read (Waypoint's `.github/outside-inputs.json`, or turbo inputs), add a test that holds `ci-risk.json` to it. Then a new test input can't silently become a "doc".
 
 **7. Tag E2E specs by area** (`@billing`, `@auth`, `@chat`). A targeted run picks the specs for its area; untagged specs run only in full.
+- **Pin the E2E runner image.** In December 2026 `ubuntu-latest` moved to 26.04, and Playwright 1.59 has no Chromium for it, so browser installs failed in Studio, FTS-Marketing and others. Pin E2E jobs to `ubuntu-24.04`, and move the pin deliberately when Playwright supports the newer image.
 
 **8. Measure it.** Track runner minutes per PR, the tier mix, queue wait and escapes, and review them monthly. Raise the line limit while escapes stay at zero; tighten the rules when one appears.
 
