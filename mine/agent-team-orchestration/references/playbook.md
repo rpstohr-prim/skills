@@ -203,6 +203,13 @@ So:
 
 **9. The lead decides and applies it** (the owner's rule, 9 December 2026). The lead (CTO) makes the CI decisions and applies the configuration itself wherever it can: branch protection, required checks, the merge queue, whether a busy queue runs tiered or full, and the rules in `ci-risk.json`. It logs each decision with its reason in the state log. It alerts the owner only when a decision brings significant risk to the project: untested code could reach production, a safety check goes away with nothing replacing it, or costs rise.
 
+**A repo with no CI yet** (tests run only on laptops, a host like Vercel or Netlify deploys on merge, no branch protection) is the worst case: every merge goes to production untested. Put the gate in first, before any tuning:
+1. A CI workflow with the classifier (report-only for a day, to check the rules), then tier-gated jobs: lint and type check, the unit tests, and E2E where they exist.
+2. Required checks, including the classifier job, and up-to-date branches.
+3. Treat the host's preview deployment as the build check. Make it a required check if the host reports a status, and point E2E or smoke tests at the preview URL.
+4. The nightly full run.
+"Build each image once" doesn't apply: Vercel and Netlify always rebuild main on merge.
+
 **Rolling it out to an existing repo, in this order:**
 1. Classifier and rules, in report-only mode: it prints the tier and gates nothing. Dry-run it on the last 25 merged PRs and tune the rules until every "light" or "targeted" call looks safe to the lead.
 2. Gate the jobs by tier, and make the classifier job required.
