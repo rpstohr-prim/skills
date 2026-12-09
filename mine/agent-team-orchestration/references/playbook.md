@@ -239,6 +239,15 @@ Have an Opus reviewer check each step for silent escapes. Studio's first review 
 
 Also check where the E2E tests run. If they hit a shared environment deployed from another branch, neither the PR run nor the nightly run tests main's end-to-end behaviour. Record that as a known gap.
 
+### 4.7 Test results you can trust (mutation runs and any scripted tally)
+
+A run that reports "all killed" or "all passed" must mean a named test failed or passed. It must not mean "something stopped". ChartIQ's mutant runner counted a check stopped by its time limit as a kill. Two full runs reported "338 of 338 killed" when four were only timeouts, one of them on a security check that accepted a non-200 reply. A load spike had pushed one test file past its cap. For every project:
+- **A timeout or crash is never a kill or a pass.** A mutant counts as killed only when the test named for it fails with an assertion.
+- **Set a per-test timeout,** shorter than the file or job timeout, so a hang fails by name.
+- **Refuse output with no test-count line.** If the runner can't find how many tests ran, the result is an error, never zero or NaN counted as success.
+- **Report "killed by named test" separately** from timeouts, crashes and errors in the summary, and treat any timeout row on a security check as open until it's re-run.
+- **Record machine load** at the start and end of mutant or long test runs (`uptime`, or the CI runner's metrics). If load spiked, any hung or timed-out result in that run is void and gets re-run, ideally under the heavy-run lock (§4.4).
+
 ---
 
 ## 5. The working day
