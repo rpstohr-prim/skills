@@ -163,7 +163,7 @@ It writes the tier to the run summary, so the lead sees it in review. Copy `refe
   CI_RISK_FILE="$RUNNER_TEMP/ci-risk.json" node "$RUNNER_TEMP/ci-classify.mjs" "$BASE" "$HEAD"
   ```
   The base rules keep `.github/**` always-full, so a change to the classifier or its rules runs full. The self-test job still tests the PR's own copy of the script.
-- **The `ci:full` label at the gate:** a `merge_group` event carries no PR labels. A queue run has to look the label up by PR number, parsed from `github.ref` (`gh-readonly-queue/main/pr-<N>-<sha>`), or the label is lost at the gate.
+- **The `ci:full` label at the gate:** a `merge_group` event carries no PR labels. A queue run has to look the label up by PR number, parsed from `github.ref` (`gh-readonly-queue/main/pr-<N>-<sha>`), or the label is lost at the gate. That needs `pull-requests: read` and a `gh api` call. If the lookup fails, the run is full, never tiered.
 - **Label-triggered reruns:** the pull_request `labeled` trigger reruns the workflow for any label. Gate it with an `if:` on the label name being `ci:full`, so other labels cost nothing, while required checks still report.
 
 **3. Required checks always report, and a broken classifier runs everything.** GitHub treats the two kinds of skip in opposite ways:
@@ -192,7 +192,7 @@ So:
   - a red nightly run sets the deploy freeze (`DEPLOY_FREEZE=true`), or at least pages the lead, until it's green again;
   - keep always-full broad on paths where a bad release would hurt most: auth, payments, data.
 
-**6. Map what tests read.** Data, content, docs or scripts that tests read from outside their own package go in always-full, or in `readByTests` plus the owning area. A `readByTests` file is never treated as a doc: it goes through the area rules and its lines count. Waypoint learned this twice: a fixture change replayed a cached pass, and a check on a docs file never ran. Studio's review found a third case: a provisioning script read by a unit test sat in an area that ran no unit tests. Grep the tests for file reads before trusting a dry run.
+**6. Map what tests read.** Data, content, docs or scripts that tests read from outside their own package go in always-full, or in `readByTests` plus the owning area. A `readByTests` file is never treated as a doc: it goes through the area rules and its lines count. Waypoint learned this twice: a fixture change replayed a cached pass, and a check on a docs file never ran. Studio's review found a third case: a provisioning script read by a unit test sat in an area that ran no unit tests. Grep the tests for file reads before trusting a dry run, including pattern reads (`readdirSync`, `glob`, a regex over a folder), not only literal paths. A script that reads `docs/adr/ADR-005-*.md` by pattern needs a glob rule, not one file name.
 - **Markdown that tests read is a trap.** `**/*.md` in noCode makes every markdown file light, including prompts, content packs or fixtures that tests load. Put those paths in `readByTests`, which is checked before noCode, or in always-full. A plain area rule can't claim a `.md` file, because noCode wins first.
 - **Checks that read the whole repo** (a vendor-boundary scan that greps every tracked file, a licence or secret sweep) can't be mapped to one area, because a docs-only change can break them. List them under `everyTier` in `ci-risk.json`. The classifier names them in `every_tier`, and workflows run them in every tier, light included.
 - **Keep the map from drifting.** If the repo already has a map of the files tests read (Waypoint's `.github/outside-inputs.json`, or turbo inputs), add a test that holds `ci-risk.json` to it. Then a new test input can't silently become a "doc".
@@ -206,7 +206,7 @@ So:
 **Rolling it out to an existing repo, in this order:**
 1. Classifier and rules, in report-only mode: it prints the tier and gates nothing. Dry-run it on the last 25 merged PRs and tune the rules until every "light" or "targeted" call looks safe to the lead.
 2. Gate the jobs by tier, and make the classifier job required.
-3. Add the nightly full run, opening one issue when it fails or is cancelled (and setting the freeze in release-on-merge repos). It lands **before, or in the same PR as**, step 4. Otherwise, in a repo whose queue or push-to-main run was the last full run, there's a window with no full run at all.
+3. Add the nightly full run, opening one issue when it fails or is cancelled (and setting the freeze in release-on-merge repos). It lands **before, or in the same PR as**, step 4. Otherwise, in a repo whose queue or push-to-main run was the last full run, there's a window with no full run at all. Until the nightly run is live, keep push-to-main CI running with FORCE_FULL.
 4. Turn on up-to-date branches (or set the queue's tier), then remove push-to-main CI.
 5. Build images once.
 
