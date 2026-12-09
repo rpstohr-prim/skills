@@ -1,0 +1,42 @@
+{
+  "//": "Rules for .github/scripts/ci-classify.mjs. Unknown files mean full CI, so a missing rule costs time, never safety. Changing this file runs full CI (it is under .github/**). Edit with the lead's review only.",
+
+  "alwaysFull": [
+    ".github/**",
+    "package.json",
+    "**/package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".nvmrc",
+    "turbo.json",
+    "**/tsconfig*.json",
+    "vite.config.*",
+    "**/Dockerfile*",
+    ".dockerignore",
+    "infra/**",
+    "deploy/**",
+    "**/migrations/**",
+    "shared/schema.ts",
+    "server/auth/**",
+    "server/middleware/**",
+    "server/services/stripe*",
+    "packages/contracts/**"
+  ],
+
+  "noCode": [
+    "docs/**",
+    "*.md",
+    "**/*.md",
+    "**/public/**/*.{mp4,webm,mov,vtt,srt,png,jpg,jpeg,gif,webp,svg,ico}"
+  ],
+
+  "areas": {
+    "web": ["apps/web/**", "client/**"],
+    "api": ["apps/api/**", "server/**"],
+    "shared": ["shared/**", "packages/surface/**"]
+  },
+
+  "targetedMaxAreas": 1,
+  "targetedMaxLines": 400
+}

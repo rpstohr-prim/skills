@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// ci-classify.mjs: decide how much CI a change needs, from the diff alone.
+// Copy to .github/scripts/ci-classify.mjs and keep its rules in .github/ci-risk.json
+// (see ci-risk.json.example). Used by the first CI job; every other job reads its outputs.
+//
+//   node .github/scripts/ci-classify.mjs <base-sha> [head=HEAD]
+//
+// Outputs (to $GITHUB_OUTPUT when set, and printed):
+//   tier=light|targeted|full   areas=<comma list>   asset_areas=<comma list>   reason=<one line>
+//
+// Rules, in order (the first that applies wins):
+//   1. FORCE_FULL=true (push to main, nightly, label ci:full)          -> full
+//   2. any file matches alwaysFull (deps, CI, build config, auth, ...)  -> full
+//   3. every file matches noCode (docs, media, captions)               -> light
+//   4. any code file belongs to no area (unknown = full)               -> full
+//   5. more areas than targetedMaxAreas, or more changed lines than
+//      targetedMaxLines                                               -> full
+//   6. otherwise                                                      -> targeted (those areas only)
+// A change to this script or to ci-risk.json is itself alwaysFull (keep .github/** in that list).
+// Nothing a PR author writes can lower the tier; the ci:full label can only raise it.
+
+import { execFileSync } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
+
+const [base, head = "HEAD"] = process.argv.slice(2);
+if (!base) {
+  console.error("usage: ci-classify.mjs <base-sha> [head]");
+  process.exit(2);
+}
+
+const cfg = JSON.parse(readFileSync(process.env.CI_RISK_FILE ?? ".github/ci-risk.json", "utf8"));
+
+// Small glob matcher: ** (any depth), * (within a segment), ? and {a,b}. No dependencies.
+function globToRegExp(glob) {
+  let re = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*") {
+      if (glob[i + 1] === "*") {
+        const slash = glob[i + 2] === "/";
+        re += slash ? "(?:.*/)?" : ".*";
+        i += slash ? 2 : 1;
+      } else re += "[^/]*";
+    } else if (c === "?") re += "[^/]";
+    else if (c === "{") {
+      const end = glob.indexOf("}", i);
+      re += "(?:" + glob.slice(i + 1, end).split(",").map((s) => s.replace(/[.+^$()|[\]\\]/g, "\\$&")).join("|") + ")";
+      i = end;
+    } else re += c.replace(/[.+^$()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp("^" + re + "$");
+}
+const compile = (globs = []) => globs.map(globToRegExp);
+const matchesAny = (file, res) => res.some((r) => r.test(file));
+
+const alwaysFull = compile(cfg.alwaysFull);
+const noCode = compile(cfg.noCode);
+const areas = Object.entries(cfg.areas ?? {}).map(([name, globs]) => [name, compile(globs)]);
+const areaOf = (file) => areas.filter(([, res]) => matchesAny(file, res)).map(([name]) => name);
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+const files = git("diff", "--name-only", "--no-renames", `${base}...${head}`).split("\n").filter(Boolean);
+// Changed lines per file; binary files count 0. Only code files count toward targetedMaxLines,
+// so a long caption (.vtt) or doc never pushes a change into the full tier.
+const linesByFile = new Map(
+  git("diff", "--numstat", "--no-renames", `${base}...${head}`)
+    .split("\n")
+    .filter(Boolean)
+    .map((row) => {
+      const [a, d, file] = row.split("\t");
+      return [file, a === "-" ? 0 : Number(a) + Number(d)];
+    }),
+);
+
+function decide() {
+  if (process.env.FORCE_FULL === "true") return { tier: "full", reason: "forced (push to main, nightly or ci:full label)" };
+  if (files.length === 0) return { tier: "light", reason: "no file changes" };
+  const risky = files.filter((f) => matchesAny(f, alwaysFull));
+  if (risky.length) return { tier: "full", reason: `always-full path: ${risky.slice(0, 3).join(", ")}` };
+  const code = files.filter((f) => !matchesAny(f, noCode));
+  const assetAreas = [...new Set(files.filter((f) => matchesAny(f, noCode)).flatMap(areaOf))];
+  if (code.length === 0) return { tier: "light", assetAreas, reason: `docs/assets only (${files.length} files)` };
+  const unknown = code.filter((f) => areaOf(f).length === 0);
+  if (unknown.length) return { tier: "full", reason: `file in no area: ${unknown.slice(0, 3).join(", ")}` };
+  const touched = [...new Set(code.flatMap(areaOf))];
+  const lines = code.reduce((sum, f) => sum + (linesByFile.get(f) ?? 0), 0);
+  const maxAreas = cfg.targetedMaxAreas ?? 1;
+  const maxLines = cfg.targetedMaxLines ?? 400;
+  if (touched.length > maxAreas) return { tier: "full", areas: touched, reason: `${touched.length} areas: ${touched.join(", ")}` };
+  if (lines > maxLines) return { tier: "full", areas: touched, reason: `${lines} changed lines (> ${maxLines})` };
+  return { tier: "targeted", areas: touched, assetAreas, reason: `${lines} lines in ${touched.join(", ")}` };
+}
+
+const out = decide();
+const result = {
+  tier: out.tier,
+  areas: (out.areas ?? []).join(","),
+  asset_areas: (out.assetAreas ?? []).join(","),
+  reason: out.reason,
+};
+for (const [k, v] of Object.entries(result)) {
+  console.log(`${k}=${v}`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
+}
+if (process.env.GITHUB_STEP_SUMMARY) {
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### CI tier: ${result.tier}\n${result.reason}\n`);
+}
