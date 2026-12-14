@@ -81,8 +81,8 @@ Say so in your log.
 - **What carries over.** Collections, insight channels, the daily brief, newsletters, video and audio,
   regulatory, and the v1 API and MCP must all have a home.
   - Don't design away something customers pay for without flagging it.
-- **Cost visible.** Credits are Studio's billing model, so show where the user sees and approves what
-  an agent run costs. The owner is revisiting billing broadly, so design the surface, not the prices.
+- **Cost visible.** Credits are Studio's billing model, so show the balance going down as runs spend,
+  and where the user can ask what a run will cost or did cost. No default quote or receipt. The owner is revisiting billing broadly, so design the surface, not the prices.
 
 ## Mockups
 

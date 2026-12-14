@@ -1,8 +1,8 @@
 ---
 name: agent-first-design
-description: "Design an agent-first product surface that orchestrates several functions, interfaces, tools and agents: run the research-to-mockup-to-plan exploration (current state, gap analysis, pattern research, design treatments, clickable mockups, a phased plan), and apply the design contract every agent-first surface must meet (source or silence, estimate-approve-receipt, never-relax gates, autonomy dial, status line and run record, one agent surface for several agents, linked widgets with a two-tier contract, pinned-and-passing layouts). Use when the user wants to redesign a product around an agent, make a 'Grok bot meets Bloomberg Terminal' style desktop of widgets driven by one agent, decide how an agent should act unprompted, design cost or approval surfaces for agent runs, write a treatment or concept, or turn a design exploration into a delivery plan. Not limited to finance."
+description: "Design an agent-first product surface that orchestrates several functions, interfaces, tools and agents: run the research-to-mockup-to-plan exploration (current state, gap analysis, pattern research, design treatments, clickable mockups, a phased plan), and apply the design contract every agent-first surface must meet (source or silence, cost on the balance with estimates on request, never-relax gates, autonomy dial, status line and run record, one agent surface for several agents, linked widgets with a two-tier contract, pinned-and-passing layouts). Use when the user wants to redesign a product around an agent, make a 'Grok bot meets Bloomberg Terminal' style desktop of widgets driven by one agent, decide how an agent should act unprompted, design cost or approval surfaces for agent runs, write a treatment or concept, or turn a design exploration into a delivery plan. Not limited to finance."
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   origin: FinTech Studios Studio 2.0 design exploration, Nov–Dec 2026
 ---
 
@@ -55,9 +55,11 @@ From `references/principles.md`; the detail and the reasons are there.
    chips the agent pre-fills (scope, window, depth, persona), never a filter sidebar.
 2. **Source or silence.** No claim without a source the user can open; "no source found" is an answer. A move
    "lines up with" a cited item, never "was caused by" it. No agent recommends an action with money attached.
-3. **Estimate, approve, receipt.** Before any run that spends over a threshold, the app (never the model) draws a
-   cost card with a range, a cheaper version, and Not now; a receipt closes every run; "not enough" is said before
-   running, never a silent fallback to a worse answer.
+3. **Cost on the balance; estimate and cost on request.** Runs charge silently against the credit balance, which
+   is always visible, so the user sees it go down. No default quote, confirm step or receipt (owner rule, 14 Dec
+   2026). An estimate before a run, and what a run cost after, are there whenever the user asks, from the app's
+   estimate and run record, never generated text. "Not enough" is said before running, never a silent fallback
+   to a worse answer. Big spending is still caught by the gates in item 4 (ceilings, new recurring spend).
 4. **Gates that never relax** at any autonomy setting: sending to people, publishing outside the org, spending over
    a ceiling, new recurring spend, deleting, using sources the org has turned off. Approval cards are app-drawn
    with scoped grants: Once, This task, Always for a named thing, Deny.

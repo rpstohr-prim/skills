@@ -111,7 +111,7 @@ Show both openings. Say where the two diverge and where they must not.
 - Every widget shows its **data sources and entitlements** (a small badge: FTS · ChartIQ · FMP delayed ·
   open web · the client's own feed) and whether that data may be sent to a model; the scope chip and
   "What I used" list the vendors, not just the FTS scope. Permission per data source is per user.
-- The cost surface (estimate → approve → receipt) stays; add **workspace and desk spend**, per-agent spend
+- The cost surface (balance always visible; estimate and cost on request) stays; add **workspace and desk spend**, per-agent spend
   on one balance, and what an always-on desk costs per day with "silent unless new" watches.
 - The run record covers every agent and every widget action the agent took (opened, linked, changed
   symbol), exportable per workspace.

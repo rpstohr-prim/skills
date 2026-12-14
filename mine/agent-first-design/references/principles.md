@@ -45,20 +45,26 @@ A correlation is stated as "lines up with", never "caused by", unless a source s
 had no citation display at all and one only on request. First-class citations are where a product for
 professionals can lead.
 
-## 4. Estimate, approve, receipt
+## 4. Cost on the balance; estimate and cost on request
 
-Three states, one rule: **the app draws the card, never the model**, and the numbers come from the estimate
-service, not from generated text.
+The owner's rule (14 December 2026): "We can provide an estimate if a user asks for it. We can tell them what it
+cost if they ask, otherwise we track against their credit balance and they can see the credit balance
+reduction." So there is no default quote, confirm step or receipt. One rule still holds: **the app supplies the
+numbers, never the model**. They come from the estimate service and the run record, not generated text.
 
-| State | When | What the user sees |
-|---|---|---|
-| Under threshold | estimate below the user's "ask me above" setting | the run starts; a live meter in the status line; a receipt line closes the answer |
-| Quote | above threshold; any long run; any new recurring spend; any external billing | a cost card: what it will do in one line, the estimate as a range, balance after, and **Run · Cheaper version · Edit plan · Not now**; recurring spend adds a monthly cap |
-| Receipt | after every run that spent | a receipt line; the full breakdown in the run record; "estimate was X–Y, used Z" |
+| Moment | What the user sees |
+|---|---|
+| Any run | it starts; the credit balance is always visible and goes down as it spends |
+| On request, before | "What will this cost?" gives the estimate as a range, plus the balance after, from the estimate service |
+| On request, after | "What did that cost?" gives the amount used and the breakdown, from the run record |
+| Not enough credits | said before running, with the balance, a cheaper version and a way to top up or ask an admin |
 
-"Not now" keeps the plan as a draft. "Not enough credits" is said before running, with the balance, the cheaper
-version and a way to top up or ask an admin. External billing (a partner's own account) is shown as an honest
-split on the same card. Nobody in the reference set quotes before a run; all show cost during or after.
+Spending that needs a person's yes is handled by the gates in §5, not by quoting every run: spending over the
+user's or org's ceiling, and creating new recurring spend. External billing (a partner's own account) is shown on
+request as an honest split. Partner apps that charge the same balance follow the same rule.
+
+*History:* earlier treatments (SD-1 to SD-4, the Studio case study) drew a quote card above a threshold and a
+receipt after every run. Read those parts as superseded.
 
 ## 5. Approval cards and the autonomy dial
 

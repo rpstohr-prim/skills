@@ -67,8 +67,9 @@ For **each treatment**, write `studio-program/design-2.0/<slug>/concept.md` cove
    newsletters (Builder, My Newsletters, Browse), video, audio, regulatory add-on, distribution lists,
    v1 API, MCP, API keys, apps (Apollo, RegLens Pro, PowerIntell). Every **KEEP-PAID** item in
    SD-1's list keeps a home or is flagged in a "needs the owner" line.
-7. **Cost surface**: where the user sees an estimate before an agent run, approves it, and sees the
-   receipt after; the balance; what happens on denial. Design the surface, not the prices (the owner
+7. **Cost surface**: the always-visible balance that goes down as runs spend; where the user can ask
+   for an estimate before a run, or what a run cost after (no default quote or receipt); what happens
+   when credits run out or a gate denies. Design the surface, not the prices (the owner
    is revisiting billing). SD-2 §4.0 has rate shapes; SD-3 pattern 10 says nobody does this yet.
 8. **Trust surface**: source chips carrying the FTS document id on every claim ("source or silence");
    the scope chip ("Answering from: UK Conduct Regulation · 30 days · FTS only"); "what I used";
@@ -117,8 +118,8 @@ if any, only from the hosts the artifact-design skill allows, pinned to exact ve
   source found" is an answer. Citation style: Studio's linked `(Outlet, Month DD, YYYY)` inline plus
   an article rail with hover highlight; numbered chips are allowed as a compact mode over the same
   objects (SD-2 §4.0).
-- **Estimate, approve, receipt** before and after any run that spends (SD-1 item 8, SD-2 §4.0, SD-3
-  pattern 10). Approval cards are drawn by the app, with scoped grants (once / this task / always /
+- **Cost on the balance**, with an estimate and the actual cost on request, and no default quote or
+  receipt (owner rule 14 Dec 2026; supersedes SD-1 item 8 and SD-2 §4.0 on this point). Approval cards are drawn by the app, with scoped grants (once / this task / always /
   deny) (SD-3 pattern 4).
 - **Silent unless new** for watches; zero change costs nothing (SD-3 pattern 2).
 - **Status line plus run record**, exportable (SD-3 pattern 5; Waypoint Record).
