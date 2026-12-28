@@ -28,7 +28,7 @@ from the Replit days:
 | Instance | `studio-dev-db` | `studio-prod-db` | `studio-dr-db` (project `fts-backup-prod`, region us-east1) |
 | Database | `studio` | `studio` | `studio` |
 | App role | `studio-dev-db@elasticsearch-496414.iam` | `studio-app-db@elasticsearch-496414.iam` | role: verify in Phase 2 |
-| Where to run SQL | Console → SQL → instance → **Cloud SQL Studio**, user `postgres` | same | read-only until promoted; how DDL is applied there: verify in Phase 2 |
+| Where to run SQL | Console → SQL → instance → **Cloud SQL Studio**, user `postgres` | same | do not write data to it; how DDL is applied there: verify in Phase 2 |
 
 ## Workflow
 
@@ -36,8 +36,8 @@ from the Replit days:
    then translate by hand (`references/drizzle-to-sql.md`). Don't run
    `drizzle-kit push` against Cloud SQL — it applies every branch's drift at once.
 2. **Make it safe to re-run and safe to deploy around:**
-   - **Every new table needs a primary key.** DMS (the DR replication) copies only
-     INSERTs for a table without one, so UPDATE/DELETE would be lost on the standby.
+   - **Every new table needs a primary key.** A standard DMS job (the DR replication) copies
+     only INSERTs for a table without one, so UPDATE/DELETE would be lost on the standby.
      The unit test `schema-primary-keys.test.ts` fails CI for a PK-less table.
    - Start with `SET ROLE "<app role>";` (see the table).
    - `IF NOT EXISTS` / `IF EXISTS` everywhere.
@@ -49,12 +49,15 @@ from the Replit days:
      `credit_ledger`, `usage_events`): `CREATE INDEX CONCURRENTLY` (outside a
      transaction), and avoid rewriting defaults on huge tables.
 3. **Standby first, then prod.** Once the DR standby `studio-dr-db` is replicating,
-   every change runs on the standby first, then dev, then prod. DMS does not copy DDL,
-   and a column on prod that is missing on the standby stops replication. This
-   order is for additions; a drop goes prod first, then the standby. It is read-only, so how DDL is applied there
-   (directly as the replication user, or `pglogical.replicate_ddl_command` on prod) is
-   a Phase 2 item to verify; until then the order is "standby (once it exists) → dev →
-   prod". Until the standby exists, skip this step.
+   apply each schema change to the standby first, then dev, then prod. DMS does not
+   copy DDL, and a column on prod that is missing on the standby stops replication.
+   A new table must also be added to the replication set on prod
+   (`pglogical.replication_set_add_table`), or it is never replicated. Never write data
+   to the standby (Cloud SQL leaves it writable; writes conflict with incoming changes).
+   How DDL reaches the standby (directly, or `pglogical.replicate_ddl_command` on prod)
+   is a Phase 2 item to verify. A drop goes the other way: make the column nullable or
+   defaulted everywhere, drop it on prod, then on the standby. Until the standby exists,
+   skip this step.
 4. **Put the SQL in your reply** as one fenced `sql` block per environment — the
    user runs it themselves. Never run it yourself and never ask for the `postgres`
    password.
