@@ -50,8 +50,8 @@ from the Replit days:
      transaction), and avoid rewriting defaults on huge tables.
 3. **Standby first, then prod.** Once the DR standby `studio-dr-db` is replicating,
    every change runs on the standby first, then dev, then prod. DMS does not copy DDL,
-   and a column on prod that is missing on the standby stops replication. Only
-   add-only changes go to the standby. It is read-only, so how DDL is applied there
+   and a column on prod that is missing on the standby stops replication. This
+   order is for additions; a drop goes prod first, then the standby. It is read-only, so how DDL is applied there
    (directly as the replication user, or `pglogical.replicate_ddl_command` on prod) is
    a Phase 2 item to verify; until then the order is "standby (once it exists) → dev →
    prod". Until the standby exists, skip this step.
